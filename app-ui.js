@@ -716,6 +716,92 @@
       min-height: 300px;
     }
 
+    body[data-dashboard-page="insights"] .insights-kpi-extra {
+      display: none;
+    }
+
+    body[data-dashboard-page="insights"] #topProductsRevenueBars {
+      max-height: none;
+    }
+
+    body[data-dashboard-page="insights"] #salesPerformanceSection,
+    body[data-dashboard-page="insights"] #salesPerformanceDetail,
+    body[data-dashboard-page="insights"] #customerInsightsSection,
+    body[data-dashboard-page="insights"] #productPerformanceSection,
+    body[data-dashboard-page="insights"] #customerInsightsDetail,
+    body[data-dashboard-page="insights"] #productPerformanceDetail {
+      align-items: stretch;
+    }
+
+    body[data-dashboard-page="insights"] #salesPerformanceSection .viz-panel,
+    body[data-dashboard-page="insights"] #salesPerformanceDetail .viz-panel,
+    body[data-dashboard-page="insights"] #customerInsightsSection .viz-panel,
+    body[data-dashboard-page="insights"] #productPerformanceSection .viz-panel,
+    body[data-dashboard-page="insights"] #customerInsightsDetail .viz-panel,
+    body[data-dashboard-page="insights"] #productPerformanceDetail .viz-panel {
+      min-height: 0;
+    }
+
+    body[data-dashboard-page="insights"] #salesPerformanceSection .viz-panel,
+    body[data-dashboard-page="insights"] #salesPerformanceDetail .viz-panel {
+      overflow: auto;
+      overscroll-behavior: contain;
+    }
+
+    body[data-dashboard-page="insights"] #salesPerformanceSection #monthlyRevenueTrendChart,
+    body[data-dashboard-page="insights"] #salesPerformanceDetail #monthlyRevenueTrendChart {
+      min-width: 640px;
+      min-height: 320px;
+      max-width: none;
+    }
+
+    body[data-dashboard-page="insights"] #salesPerformanceSection #salesByDayChart,
+    body[data-dashboard-page="insights"] #salesPerformanceDetail #salesByDayChart {
+      min-width: 540px;
+      min-height: 300px;
+      max-width: none;
+    }
+
+    body[data-dashboard-page="insights"] #salesPerformanceSection #branchPerformancePie,
+    body[data-dashboard-page="insights"] #salesPerformanceDetail #branchPerformancePie {
+      min-width: 280px;
+      min-height: 260px;
+      max-width: none;
+    }
+
+    body[data-dashboard-page="insights"] #salesPerformanceSection .sales-performance-branch,
+    body[data-dashboard-page="insights"] #salesPerformanceDetail .sales-performance-branch {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.75rem;
+    }
+
+    body[data-dashboard-page="insights"] #salesPerformanceSection .sales-performance-branch #branchPerformancePie,
+    body[data-dashboard-page="insights"] #salesPerformanceDetail .sales-performance-branch #branchPerformancePie {
+      flex: 0 0 auto;
+      min-width: 320px;
+      min-height: 320px;
+    }
+
+    body[data-dashboard-page="insights"] #salesPerformanceSection .sales-performance-branch .city-legend,
+    body[data-dashboard-page="insights"] #salesPerformanceDetail .sales-performance-branch .city-legend {
+      flex: 1 1 auto;
+      min-height: 160px;
+      max-height: none;
+      overflow: auto;
+      padding-right: 0.2rem;
+    }
+
+    body[data-dashboard-page="insights"] #salesPerformanceSection .sales-performance-branch,
+    body[data-dashboard-page="insights"] #salesPerformanceDetail .sales-performance-branch,
+    body[data-dashboard-page="insights"] #customerInsightsSection .customer-insights-payment,
+    body[data-dashboard-page="insights"] #customerInsightsDetail .customer-insights-payment,
+    body[data-dashboard-page="insights"] #productPerformanceSection .product-performance-status,
+    body[data-dashboard-page="insights"] #productPerformanceDetail .product-performance-status {
+      min-height: 100%;
+    }
+
     .city-legend {
       gap: 0.55rem;
     }
@@ -986,7 +1072,25 @@
       }
 
       body[data-dashboard-page="insights"] #dashboardChartsArea {
-        grid-template-rows: minmax(0, 220px) minmax(0, 250px) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 220px) minmax(0, 1fr) minmax(0, 320px);
+      }
+
+      body[data-dashboard-page="insights"] #salesPerformanceSection,
+      body[data-dashboard-page="insights"] #salesPerformanceDetail,
+      body[data-dashboard-page="insights"] #productPerformanceSection,
+      body[data-dashboard-page="insights"] #productPerformanceDetail {
+        grid-template-columns: minmax(0, 1.65fr) minmax(300px, 0.95fr);
+        grid-template-rows: minmax(0, 1fr) minmax(0, 0.9fr);
+      }
+
+      body[data-dashboard-page="insights"] #customerInsightsSection,
+      body[data-dashboard-page="insights"] #customerInsightsDetail {
+        grid-template-columns: minmax(320px, 1.05fr) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) minmax(0, 0.9fr);
+      }
+
+      body[data-dashboard-page="insights"] #dashboardChartsArea > .insight-recommendation-section {
+        max-height: 100%;
       }
 
       #dashboardChartsArea > .kpi-strip,
