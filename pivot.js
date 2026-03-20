@@ -1,9 +1,33 @@
-const STORAGE_KEY = "businessSalesDashboardDataV7";
+const STORAGE_KEY = "businessSalesDashboardDataV8";
 const PRESENTATION_MODE_KEY = "dashboardPresentationModeV1";
 const backend = window.DashboardBackend;
+const dataStorage = backend?.storage;
+const SUPPORTED_YEARS = backend?.SUPPORTED_YEARS || ["2023", "2024", "2025"];
 const periodSelect = document.getElementById("periodSelect");
 const refreshPivotButton = document.getElementById("refreshPivotButton");
-const DASHBOARD_YEAR = "2024";
+let cachedDashboardData = { transactions: [] };
+let dataSourceStatus = {
+  type: "seed",
+  label: "Seed Data",
+  detail: "Using bundled seed data."
+};
+
+function readStorage(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key, value) {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const formatCurrency = (value) =>
   new Intl.NumberFormat("en-PH", {
@@ -53,7 +77,7 @@ function normalizeTransaction(tx) {
 function sanitizeTransactions(rows) {
   return (Array.isArray(rows) ? rows : [])
     .map(normalizeTransaction)
-    .filter((tx) => String(tx.date || "").startsWith(`${DASHBOARD_YEAR}-`));
+    .filter((tx) => SUPPORTED_YEARS.includes(backend?.getTransactionYear?.(tx) || String(tx.date || "").slice(0, 4)));
 }
 
 function getSeedData() {
@@ -69,61 +93,105 @@ function getSeedData() {
   return { transactions: [] };
 }
 
-function getDashboardData() {
-  const raw = localStorage.getItem(STORAGE_KEY);
-  if (!raw) {
-    const seed = getSeedData();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
-    return seed;
+cachedDashboardData = getSeedData();
+
+function setDataSourceStatus(type, label, detail) {
+  dataSourceStatus = {
+    type: type || "seed",
+    label: label || "Seed Data",
+    detail: detail || ""
+  };
+}
+
+function renderDataSourceStatus() {
+  const heroWrap = document.querySelector(".hero-title-wrap");
+  if (!heroWrap) return;
+
+  let badge = document.getElementById("dashboardDataSourceStatus");
+  if (!badge) {
+    badge = document.createElement("div");
+    badge.id = "dashboardDataSourceStatus";
+    heroWrap.appendChild(badge);
   }
 
+  badge.className = `storage-status-note is-${dataSourceStatus.type || "seed"}`;
+  badge.innerHTML = `<strong>Data Source</strong><span>${escapeHtml(dataSourceStatus.label || "Seed Data")}</span><span>${escapeHtml(
+    dataSourceStatus.detail || ""
+  )}</span>`;
+}
+
+function readLegacyStoredDataset() {
+  const raw = readStorage(STORAGE_KEY);
+  if (!raw) return null;
   try {
     const parsed = JSON.parse(raw);
-    if (!parsed || !Array.isArray(parsed.transactions)) {
-      const seed = getSeedData();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
-      return seed;
-    }
-    if (!parsed.transactions.length) {
-      const seed = getSeedData();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
-      return seed;
-    }
-    const sanitized = sanitizeTransactions(parsed.transactions);
-    if (!sanitized.length) {
-      const seed = getSeedData();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
-      return seed;
-    }
-    if (sanitized.length !== parsed.transactions.length) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ transactions: sanitized }));
-    }
-    return {
-      transactions: sanitized
-    };
+    return parsed && Array.isArray(parsed.transactions) ? parsed : null;
   } catch {
-    const seed = getSeedData();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
-    return seed;
+    return null;
   }
+}
+
+async function hydrateDashboardData() {
+  setDataSourceStatus("seed", "Seed Data", "Using bundled seed data.");
+  let source = null;
+  try {
+    source = (await dataStorage?.loadDataset?.(STORAGE_KEY)) || null;
+  } catch {
+    source = null;
+  }
+
+  const legacyData = readLegacyStoredDataset();
+  if (!source && legacyData) {
+    source = legacyData;
+    setDataSourceStatus("local", "Legacy Browser Data", "Loaded from older browser storage.");
+    try {
+      await dataStorage?.saveDataset?.(STORAGE_KEY, legacyData);
+      localStorage.removeItem(STORAGE_KEY);
+      setDataSourceStatus("indexeddb", "IndexedDB", "Migrated saved browser data.");
+    } catch {
+      // Keep legacy localStorage data in place if migration fails.
+    }
+  }
+
+  if (source && Array.isArray(source.transactions)) {
+    const sanitized = sanitizeTransactions(source.transactions);
+    if (sanitized.length) {
+      if (dataSourceStatus.type === "seed") {
+        setDataSourceStatus("indexeddb", "IndexedDB", "Loaded persisted dashboard data.");
+      }
+      cachedDashboardData = { transactions: sanitized };
+      return cachedDashboardData;
+    }
+  }
+
+  cachedDashboardData = getSeedData();
+  return cachedDashboardData;
+}
+
+function getDashboardData() {
+  return cachedDashboardData.transactions.length ? cachedDashboardData : getSeedData();
 }
 
 function initSidebar() {
   const toggle = document.getElementById("sidebarToggle");
   const sidebar = document.getElementById("sidebar");
+  const syncUi = () => window.DashboardUI?.apply?.(document);
   if (!toggle || !sidebar) return;
 
   toggle.addEventListener("click", () => {
     if (window.innerWidth <= 980) {
       document.body.classList.toggle("sidebar-open");
+      syncUi();
       return;
     }
     document.body.classList.toggle("sidebar-collapsed");
+    syncUi();
   });
 
   window.addEventListener("resize", () => {
     if (window.innerWidth > 980) {
       document.body.classList.remove("sidebar-open");
+      syncUi();
     }
   });
 
@@ -131,6 +199,7 @@ function initSidebar() {
     link.addEventListener("click", () => {
       if (window.innerWidth <= 980) {
         document.body.classList.remove("sidebar-open");
+        syncUi();
       }
     });
   });
@@ -148,13 +217,13 @@ function applyPresentationMode(enabled) {
 
 function initPresentationMode() {
   const btn = document.getElementById("togglePresentationButton");
-  const saved = localStorage.getItem(PRESENTATION_MODE_KEY) === "1";
+  const saved = readStorage(PRESENTATION_MODE_KEY) === "1";
   applyPresentationMode(saved);
   if (!btn) return;
   btn.addEventListener("click", () => {
     const next = !document.body.classList.contains("presentation-mode");
     applyPresentationMode(next);
-    localStorage.setItem(PRESENTATION_MODE_KEY, next ? "1" : "0");
+    writeStorage(PRESENTATION_MODE_KEY, next ? "1" : "0");
   });
 }
 
@@ -205,6 +274,7 @@ function addDays(date, days) {
 }
 
 function filterByPeriod(transactions, days) {
+  if (!Number.isFinite(days) || days <= 0) return transactions;
   const anchor = getAnchorDate(transactions);
   const start = toDateOnlyString(addDays(anchor, -(days - 1)));
   const end = toDateOnlyString(anchor);
@@ -301,9 +371,15 @@ document.getElementById("pivotRows")?.addEventListener("change", renderPivotTabl
 document.getElementById("pivotValues")?.addEventListener("change", renderPivotTable);
 window.addEventListener("storage", renderPivotTable);
 
-initSidebar();
-initRefreshButton();
-initPresentationMode();
-initResetViewButton();
-renderPivotTable();
-initLoadingState();
+async function initPivotApp() {
+  initSidebar();
+  initRefreshButton();
+  initPresentationMode();
+  initResetViewButton();
+  await hydrateDashboardData();
+  renderDataSourceStatus();
+  renderPivotTable();
+  initLoadingState();
+}
+
+initPivotApp();

@@ -1,14 +1,16 @@
-const STORAGE_KEY = "businessSalesDashboardDataV7";
+const STORAGE_KEY = "businessSalesDashboardDataV8";
 const PRESENTATION_MODE_KEY = "dashboardPresentationModeV1";
-const DASHBOARD_VIEW_STATE_KEY = "dashboardViewStateV3";
+const DASHBOARD_VIEW_STATE_KEY = "dashboardViewStateV4";
 const backend = window.DashboardBackend;
+const dataStorage = backend?.storage;
 const insightsEngine = window.DashboardInsightsEngine;
 const DASHBOARD_PAGE = document.body?.dataset?.dashboardPage || "dashboard";
 const IS_INSIGHTS_PAGE = DASHBOARD_PAGE === "insights";
 const HAS_DASHBOARD_INSIGHTS_MODAL = Boolean(document.getElementById("dashboardInsightsModal"));
-const DASHBOARD_YEAR = "2024";
-const DASHBOARD_BRANCHES = ["Angeles", "Bacolor (Main)", "Lubao"];
-const DASHBOARD_CHANNELS = ["Physical Store", "Online Store"];
+const ALL_YEARS = "All";
+const SUPPORTED_YEARS = backend?.SUPPORTED_YEARS || ["2023", "2024", "2025"];
+const DEFAULT_DASHBOARD_YEAR = backend?.DEFAULT_YEAR || SUPPORTED_YEARS[SUPPORTED_YEARS.length - 1] || "2025";
+const DASHBOARD_CHANNELS = backend?.SALES_CHANNEL_VALUES || ["Physical Store", "Online Store"];
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -69,18 +71,40 @@ const CHART_COLORS = {
   surface: "#f8edeb"
 };
 
+function readStorage(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key, value) {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const zoomState = {
   activeSource: null
 };
+let cachedTransactions = [];
+let dataSourceStatus = {
+  type: "seed",
+  label: "Seed Data",
+  detail: "Using bundled seed data."
+};
 
-function is2024Transaction(tx) {
-  return String(tx?.date || "").startsWith(`${DASHBOARD_YEAR}-`);
+function isSupportedDashboardTransaction(tx) {
+  const year = backend?.getTransactionYear ? backend.getTransactionYear(tx) : String(tx?.date || "").slice(0, 4);
+  return SUPPORTED_YEARS.includes(String(year || ""));
 }
 
 function sanitizeTransactions(rows) {
-  return (Array.isArray(rows) ? rows : [])
-    .map(normalizeTransaction)
-    .filter((tx) => is2024Transaction(tx) && DASHBOARD_BRANCHES.includes(tx.branch));
+  return (Array.isArray(rows) ? rows : []).map(normalizeTransaction).filter((tx) => isSupportedDashboardTransaction(tx));
 }
 
 function normalizeTransaction(tx) {
@@ -119,28 +143,89 @@ function getSeedData() {
   return [];
 }
 
-function getTransactions() {
-  const raw = localStorage.getItem(STORAGE_KEY);
-  if (!raw) return getSeedData();
+cachedTransactions = getSeedData();
 
+function setDataSourceStatus(type, label, detail) {
+  dataSourceStatus = {
+    type: type || "seed",
+    label: label || "Seed Data",
+    detail: detail || ""
+  };
+}
+
+function renderDataSourceStatus() {
+  const heroWrap = document.querySelector(".hero-title-wrap");
+  if (!heroWrap) return;
+
+  let badge = document.getElementById("dashboardDataSourceStatus");
+  if (!badge) {
+    badge = document.createElement("div");
+    badge.id = "dashboardDataSourceStatus";
+    heroWrap.appendChild(badge);
+  }
+
+  badge.className = `storage-status-note is-${dataSourceStatus.type || "seed"}`;
+  badge.innerHTML = `<strong>Data Source</strong><span>${escapeHtml(dataSourceStatus.label || "Seed Data")}</span><span>${escapeHtml(
+    dataSourceStatus.detail || ""
+  )}</span>`;
+}
+
+function readLegacyStoredDataset() {
+  const raw = readStorage(STORAGE_KEY);
+  if (!raw) return null;
   try {
     const parsed = JSON.parse(raw);
-    if (!parsed || !Array.isArray(parsed.transactions)) return getSeedData();
-    if (!parsed.transactions.length) return getSeedData();
-    const sanitized = sanitizeTransactions(parsed.transactions);
-    if (!sanitized.length) return getSeedData();
-    if (sanitized.length !== parsed.transactions.length) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ transactions: sanitized }));
-    }
-    return sanitized;
+    return parsed && Array.isArray(parsed.transactions) ? parsed : null;
   } catch {
-    return getSeedData();
+    return null;
   }
+}
+
+async function hydrateTransactions() {
+  const seedTransactions = getSeedData();
+  cachedTransactions = seedTransactions;
+  setDataSourceStatus("seed", "Seed Data", "Using bundled seed data.");
+
+  let source = null;
+  try {
+    source = (await dataStorage?.loadDataset?.(STORAGE_KEY)) || null;
+  } catch {
+    source = null;
+  }
+
+  const legacyData = readLegacyStoredDataset();
+  if (!source && legacyData) {
+    source = legacyData;
+    setDataSourceStatus("local", "Legacy Browser Data", "Loaded from older browser storage.");
+    try {
+      await dataStorage?.saveDataset?.(STORAGE_KEY, legacyData);
+      localStorage.removeItem(STORAGE_KEY);
+      setDataSourceStatus("indexeddb", "IndexedDB", "Migrated saved browser data.");
+    } catch {
+      // Keep legacy localStorage data in place if migration fails.
+    }
+  }
+
+  if (source && Array.isArray(source.transactions)) {
+    const sanitized = sanitizeTransactions(source.transactions);
+    if (sanitized.length) {
+      cachedTransactions = sanitized;
+      if (dataSourceStatus.type === "seed") {
+        setDataSourceStatus("indexeddb", "IndexedDB", "Loaded persisted dashboard data.");
+      }
+    }
+  }
+
+  return cachedTransactions;
+}
+
+function getTransactions() {
+  return cachedTransactions.length ? cachedTransactions : getSeedData();
 }
 
 function getDefaultDashboardState() {
   return {
-    year: DASHBOARD_YEAR,
+    year: DEFAULT_DASHBOARD_YEAR,
     month: "All",
     city: "All",
     channel: "All",
@@ -154,7 +239,7 @@ function getDefaultDashboardState() {
 function loadDashboardState() {
   const defaults = getDefaultDashboardState();
   try {
-    const raw = localStorage.getItem(DASHBOARD_VIEW_STATE_KEY);
+    const raw = readStorage(DASHBOARD_VIEW_STATE_KEY);
     if (!raw) return defaults;
     const parsed = JSON.parse(raw);
     const transactions = getTransactions();
@@ -169,7 +254,7 @@ function loadDashboardState() {
 const state = loadDashboardState();
 
 function saveDashboardState() {
-  localStorage.setItem(DASHBOARD_VIEW_STATE_KEY, JSON.stringify(state));
+  writeStorage(DASHBOARD_VIEW_STATE_KEY, JSON.stringify(state));
 }
 
 function parseDate(tx) {
@@ -203,6 +288,14 @@ function escapeHtml(value) {
     .replaceAll("'", "&#39;");
 }
 
+function formatProductDisplayLabel(label) {
+  return String(label || "")
+    .replace(/\s*\(/g, " (")
+    .replace(/\)\s*/g, ") ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 function toTailwindArbitraryValue(value) {
   return String(value || "").replace(/\s+/g, "_");
 }
@@ -234,7 +327,7 @@ function getActiveChartLabel() {
 
 function getCurrentDateScopeInfo() {
   const info = insightsEngine?.getDateScopeInfo ? insightsEngine.getDateScopeInfo(state) : null;
-  return info || { label: DASHBOARD_YEAR, type: "year" };
+  return info || { label: state.year === ALL_YEARS ? "All Years" : `Full Year ${state.year || DEFAULT_DASHBOARD_YEAR}`, type: "year" };
 }
 
 function setInsightsChartFromGroup(groupName) {
@@ -244,20 +337,24 @@ function setInsightsChartFromGroup(groupName) {
 function initSidebar() {
   const toggle = document.getElementById("sidebarToggle");
   const sidebar = document.getElementById("sidebar");
+  const syncUi = () => window.DashboardUI?.apply?.(document);
   if (!toggle || !sidebar) return;
 
   toggle.addEventListener("click", () => {
     if (window.innerWidth <= 980) {
       document.body.classList.toggle("sidebar-open");
+      syncUi();
       return;
     }
     document.body.classList.remove("sidebar-open");
     document.body.classList.toggle("sidebar-collapsed");
+    syncUi();
   });
 
   window.addEventListener("resize", () => {
     if (window.innerWidth > 980) {
       document.body.classList.remove("sidebar-open");
+      syncUi();
     }
   });
 
@@ -265,6 +362,7 @@ function initSidebar() {
     link.addEventListener("click", () => {
       if (window.innerWidth <= 980) {
         document.body.classList.remove("sidebar-open");
+        syncUi();
       }
     });
   });
@@ -320,14 +418,14 @@ function applyPresentationMode(enabled) {
 
 function initPresentationMode() {
   const btn = document.getElementById("togglePresentationButton");
-  const saved = localStorage.getItem(PRESENTATION_MODE_KEY) === "1";
+  const saved = readStorage(PRESENTATION_MODE_KEY) === "1";
   applyPresentationMode(saved);
 
   if (!btn) return;
   btn.addEventListener("click", () => {
     const next = !document.body.classList.contains("presentation-mode");
     applyPresentationMode(next);
-    localStorage.setItem(PRESENTATION_MODE_KEY, next ? "1" : "0");
+    writeStorage(PRESENTATION_MODE_KEY, next ? "1" : "0");
   });
 }
 
@@ -748,7 +846,7 @@ function renderRevenueByCategoryChart(rows, config = {}) {
   const total = top.reduce((sum, [, value]) => sum + value, 0) || 1;
   const palette = config.colors || ["#e8a39b", "#e0b100", "#a9beb2", "#d9988d", "#bfb2a8"];
 
-  wrap.className = "viz-bars insight-sidebars revenue-category-bars";
+  wrap.className = "viz-bars revenue-category-list";
   wrap.innerHTML = top
     .map(([label, value], index) => {
       const width = max > 0 ? (value / max) * 100 : 0;
@@ -757,15 +855,18 @@ function renderRevenueByCategoryChart(rows, config = {}) {
       const fillEndColor = config.fillEndColor || "#f7d198";
       const fillClass = toTailwindBackgroundClass(`linear-gradient(90deg, ${color}, ${fillEndColor})`);
       return `
-        <div class="insight-sidebar-row revenue-category-row">
-          <div class="insight-sidebar-meta revenue-category-meta">
-            <strong>${escapeHtml(label)}</strong>
-            <span>${pct.toFixed(1)}% · ${escapeHtml(formatCurrency(value))}</span>
+        <article class="revenue-category-card">
+          <div class="revenue-category-top">
+            <div class="revenue-category-copy">
+              <strong>${escapeHtml(label)}</strong>
+              <span>${pct.toFixed(1)}% share</span>
+            </div>
+            <span class="revenue-category-value">${escapeHtml(formatCurrency(value))}</span>
           </div>
-          <div class="insight-sidebar-track revenue-category-track">
-            <div class="insight-sidebar-fill revenue-category-fill ${toTailwindWidthClass(width)} ${fillClass}"></div>
+          <div class="revenue-category-track">
+            <div class="revenue-category-fill ${toTailwindWidthClass(width)} ${fillClass}"></div>
           </div>
-        </div>
+        </article>
       `;
     })
     .join("");
@@ -812,90 +913,38 @@ function renderTopProductsChart(rows) {
     return;
   }
 
-  const width = 720;
-  const leftPad = 44;
-  const rightPad = 18;
-  const topPad = 40;
-  const labelCharsPerLine = 12;
-  const labelLineHeight = 11;
-  const labelFontSize = 9.5;
-  const valueFontSize = 8.5;
-
-  function buildLabelLines(label) {
-    const words = String(label || "").split(/\s+/).filter(Boolean);
-    const lines = [];
-    let currentLine = "";
-
-    for (const word of words) {
-      const nextLine = currentLine ? `${currentLine} ${word}` : word;
-      if (nextLine.length <= labelCharsPerLine) {
-        currentLine = nextLine;
-        continue;
-      }
-
-      if (currentLine) {
-        lines.push(currentLine);
-        currentLine = word;
-      } else {
-        lines.push(word);
-      }
-    }
-
-    if (currentLine) lines.push(currentLine);
-    if (!lines.length) lines.push(String(label || ""));
-    return lines;
-  }
-
-  const labelLines = top.map(([label]) => buildLabelLines(label));
-  const maxLabelLines = Math.max(...labelLines.map((lines) => lines.length), 1);
-  const bottomPad = 32 + maxLabelLines * labelLineHeight;
-  const height = 202 + bottomPad;
   const max = Math.max(...top.map(([, value]) => value), 1);
-  const plotWidth = width - leftPad - rightPad;
-  const plotHeight = height - topPad - bottomPad;
-  const slotWidth = plotWidth / top.length;
-  const columnWidth = Math.max(slotWidth - 20, 18);
-  const tickCount = 4;
+  const total = top.reduce((sum, [, value]) => sum + value, 0) || 1;
 
-  const gridLines = Array.from({ length: tickCount + 1 }, (_, index) => {
-    const value = (max * (tickCount - index)) / tickCount;
-    const y = topPad + (plotHeight * index) / tickCount;
-    return `
-      <line x1="${leftPad}" y1="${y}" x2="${width - rightPad}" y2="${y}" stroke="${CHART_COLORS.grid}" stroke-width="1" stroke-dasharray="2 5"></line>
-      <text x="${leftPad - 6}" y="${y + 3}" text-anchor="end" fill="${CHART_COLORS.textMuted}" font-size="8">${formatCompactCurrency(
-        value
-      )}</text>
-    `;
-  }).join("");
-
-  const axisLine = `<line x1="${leftPad}" y1="${topPad + plotHeight}" x2="${width - rightPad}" y2="${topPad + plotHeight}" stroke="${CHART_COLORS.axis}" stroke-width="1.2"></line>`;
-
-  const bars = top
+  wrap.className = "viz-bars top-products-list";
+  wrap.innerHTML = top
     .map(([label, value], index) => {
-      const columnHeight = (value / max) * plotHeight;
-      const x = leftPad + index * slotWidth + (slotWidth - columnWidth) / 2;
-      const y = topPad + plotHeight - columnHeight;
-      const labelX = leftPad + index * slotWidth + slotWidth / 2;
-      const labelY = topPad + plotHeight + 16;
-      const labelText = labelLines[index]
-        .map(
-          (line, lineIndex) =>
-            `<tspan x="${labelX}" dy="${lineIndex === 0 ? 0 : labelLineHeight}">${escapeHtml(line)}</tspan>`
-        )
-        .join("");
+      const width = max > 0 ? (value / max) * 100 : 0;
+      const share = (value / total) * 100;
+      const color = INSIGHT_COLORS[index % INSIGHT_COLORS.length];
+      const fillClass = toTailwindBackgroundClass(`linear-gradient(90deg, ${color}, rgba(247,209,152,0.96))`);
       return `
-        <rect x="${x}" y="${y}" width="${columnWidth}" height="${columnHeight}" rx="4" fill="${CHART_COLORS.bar}" stroke="${CHART_COLORS.line}" stroke-width="1.2"></rect>
-        <rect x="${labelX - Math.max(42, formatCompactCurrency(value).length * 6.2) / 2}" y="${y - 19}" width="${Math.max(42, formatCompactCurrency(value).length * 6.2)}" height="16" rx="7" fill="rgba(248, 237, 235, 0.92)" stroke="rgba(159, 79, 72, 0.18)" stroke-width="0.8"></rect>
-        <text x="${labelX}" y="${y - 8}" text-anchor="middle" dominant-baseline="auto" fill="${CHART_COLORS.text}" font-size="${valueFontSize}">${formatCompactCurrency(
-          value
-        )}</text>
-        <text x="${labelX}" y="${labelY}" text-anchor="middle" fill="${CHART_COLORS.textMuted}" font-size="${labelFontSize}">${labelText}</text>
+        <article class="top-product-row">
+          <div class="top-product-rank">${String(index + 1).padStart(2, "0")}</div>
+          <div class="top-product-main">
+            <div class="top-product-head">
+              <strong class="top-product-name" title="${escapeHtml(formatProductDisplayLabel(label))}">${escapeHtml(
+                formatProductDisplayLabel(label)
+              )}</strong>
+              <span class="top-product-value">${escapeHtml(formatCompactCurrency(value))}</span>
+            </div>
+            <div class="top-product-track">
+              <div class="top-product-fill ${toTailwindWidthClass(width)} ${fillClass}"></div>
+            </div>
+            <div class="top-product-meta">
+              <span>${share.toFixed(1)}% of top product revenue</span>
+              <span>${Math.round(width)}% of leader</span>
+            </div>
+          </div>
+        </article>
       `;
     })
     .join("");
-
-  wrap.className = "viz-bars top-products-chart";
-  wrap.innerHTML = `<svg viewBox="0 0 ${width} ${height}" aria-label="Top Selling Products chart">${gridLines}${axisLine}${bars}</svg>`;
 }
 
 function renderWeekdayLine(filtered) {
@@ -1124,10 +1173,8 @@ function renderCityPie(filtered) {
 
 function buildFilterContext() {
   const dateScope = getCurrentDateScopeInfo();
-  const parts = [];
-  parts.push(state.year);
-  parts.push(dateScope.label);
-  if (dateScope.type === "year") {
+  const parts = [dateScope.label];
+  if (dateScope.type === "year" || dateScope.type === "allYears") {
     parts.push("All Months");
   }
   parts.push(state.city === "All" ? "All Branches" : state.city);
@@ -1162,7 +1209,12 @@ function initDateRangeInputs() {
 
   const all = getTransactions();
   normalizeDashboardState(all);
-  const bounds = getDateBounds(all);
+  const bounds =
+    insightsEngine?.getDataBounds && state.year
+      ? insightsEngine.getDataBounds(all, state.year)
+      : state.year === ALL_YEARS
+        ? getDateBounds(all)
+        : getDateBounds(all.filter((tx) => String(tx.date || "").startsWith(`${state.year || DEFAULT_DASHBOARD_YEAR}-`)));
   const minDate = bounds.min;
   const maxDate = bounds.max;
   startInput.min = minDate;
@@ -1222,6 +1274,81 @@ function initResetViewButton() {
     initFilters();
     initDateRangeInputs();
     renderAll();
+  });
+}
+
+function initInsightsViewButton() {
+  const button = document.getElementById("openInsightsFullscreenButton");
+  if (!button || !HAS_DASHBOARD_INSIGHTS_MODAL) return;
+  button.setAttribute("type", "button");
+}
+
+function decorateDashboardModalTriggers() {
+  if (!HAS_DASHBOARD_INSIGHTS_MODAL) return;
+
+  document.querySelectorAll(".stat-card[data-insight-key]").forEach((card) => {
+    card.classList.add("dashboard-modal-card-trigger");
+    card.setAttribute("tabindex", "0");
+    card.setAttribute("role", "button");
+    card.setAttribute("aria-label", "Open insights and recommendations");
+    card.dataset.modalVariant = "fullscreen";
+  });
+
+  document.querySelectorAll("#dashboardChartsArea .viz-panel[data-insight-key]").forEach((card) => {
+    card.classList.add("dashboard-modal-card-trigger");
+    card.classList.remove("zoomable-card");
+    card.setAttribute("tabindex", "0");
+    card.setAttribute("role", "button");
+    card.setAttribute("aria-label", "Open insight and reco for this chart");
+    card.dataset.modalVariant = "fullscreen";
+  });
+}
+
+function getDashboardModalTriggerFromTarget(target) {
+  if (!(target instanceof Element) || !HAS_DASHBOARD_INSIGHTS_MODAL) return null;
+  return (
+    target.closest("#openInsightsFullscreenButton") ||
+    target.closest("#dashboardChartsArea .stat-card[data-insight-key]") ||
+    target.closest("#dashboardChartsArea .viz-panel[data-insight-key]")
+  );
+}
+
+function shouldIgnoreDashboardModalTrigger(target, trigger) {
+  if (!(target instanceof Element) || !(trigger instanceof Element)) return false;
+  const interactiveAncestor = target.closest("button, a, input, select, label, textarea");
+  return Boolean(interactiveAncestor && interactiveAncestor !== trigger);
+}
+
+function openDashboardModalFromTrigger(trigger) {
+  if (!HAS_DASHBOARD_INSIGHTS_MODAL || !(trigger instanceof Element)) return;
+  if (typeof window.openDashboardInsightsModal === "function") {
+    window.openDashboardInsightsModal(trigger);
+  }
+}
+
+function initDashboardModalInteractions() {
+  if (!HAS_DASHBOARD_INSIGHTS_MODAL) return;
+  if (document.body.dataset.dashboardModalInteractionsBound === "true") return;
+
+  document.body.dataset.dashboardModalInteractionsBound = "true";
+
+  document.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const trigger = getDashboardModalTriggerFromTarget(target);
+    if (!trigger || shouldIgnoreDashboardModalTrigger(target, trigger)) return;
+    openDashboardModalFromTrigger(trigger);
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const trigger = getDashboardModalTriggerFromTarget(target);
+    if (!trigger || shouldIgnoreDashboardModalTrigger(target, trigger)) return;
+    if (target !== trigger) return;
+    event.preventDefault();
+    openDashboardModalFromTrigger(trigger);
   });
 }
 
@@ -1291,31 +1418,13 @@ function closeZoomOverlay() {
 }
 
 function initCardZoom() {
-  const selectors = [".insight-card", ".stat-card", ".viz-panel"];
+  const selectors = [".insight-card", ".stat-card"];
   document.querySelectorAll(selectors.join(",")).forEach((card) => {
     if (HAS_DASHBOARD_INSIGHTS_MODAL) {
-      if (card.dataset.modalTriggerBound === "true") return;
-      card.dataset.modalTriggerBound = "true";
       card.classList.add("dashboard-modal-card-trigger");
       card.setAttribute("tabindex", "0");
       card.setAttribute("role", "button");
       card.setAttribute("aria-label", "Open insights and recommendations");
-
-      const openInsightsModal = (event) => {
-        const target = event.target;
-        if (target instanceof HTMLElement && target.closest("button, a, input, select, label")) return;
-        if (typeof window.openDashboardInsightsModal === "function") {
-          window.openDashboardInsightsModal(card);
-        }
-      };
-
-      card.addEventListener("click", openInsightsModal);
-      card.addEventListener("keydown", (event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          openInsightsModal(event);
-        }
-      });
       return;
     }
 
@@ -1409,9 +1518,114 @@ function renderInsightCardCollection(containerId, records, emptyTitle) {
     .join("");
 }
 
+function getStaticInsightsLibrary() {
+  return window.DASHBOARD_STATIC_INSIGHTS_CONTENT || null;
+}
+
+function getStaticInsightsContextBadges() {
+  const dateScope = getCurrentDateScopeInfo();
+  return [
+    dateScope.label,
+    state.city === "All" ? "All Branches" : state.city,
+    state.channel === "All" ? "All Channels" : state.channel
+  ];
+}
+
+function getInsightsLibrary() {
+  return window.DASHBOARD_INSIGHTS_RECOMMENDATIONS || null;
+}
+
+function buildStaticInsightPayload(options = {}) {
+  const library = getStaticInsightsLibrary();
+  if (!library) return null;
+
+  const subjectKey = options.subjectKey || getActiveInsightsSubjectKey();
+  const subject = library.subjects?.[subjectKey] || null;
+  const fallbackGroupName = subject?.group || getActiveChartGroup();
+  const groupName = options.groupName || fallbackGroupName;
+  const group = library.groups?.[groupName] || null;
+  const groupSubjects = (group?.subjects || [])
+    .map((key) => ({ key, record: library.subjects?.[key] || null }))
+    .filter((entry) => entry.record);
+
+  if (options.collectionMode === "group") {
+    return {
+      title: group?.title || groupName || "Insights",
+      summary:
+        group?.summary || "Curated insights and recommendations aligned with the active dashboard section.",
+      timeframeView: "dashboard",
+      contextBadges: getStaticInsightsContextBadges(),
+      insightCards: groupSubjects.map(({ record }) => ({
+        title: record.title,
+        items: record.insights || []
+      })),
+      recommendationCards: groupSubjects.map(({ record }) => ({
+        title: record.title,
+        items: record.recommendations || []
+      }))
+    };
+  }
+
+  if (!subject) return null;
+
+  return {
+    title: subject.title,
+    summary: `${subject.title} presentation notes for the active dashboard context.`,
+    timeframeView: "dashboard",
+    contextBadges: getStaticInsightsContextBadges(),
+    insights: subject.insights || [],
+    recommendations: subject.recommendations || [],
+    subjectKey
+  };
+}
+
+function buildDynamicGroupInsightPayload(options = {}) {
+  if (!insightsEngine?.generatePayload) return null;
+
+  const library = getInsightsLibrary();
+  const groupName = options.groupName || getActiveChartGroup();
+  const subjectKeys = library?.chartGroups?.[groupName] || [];
+  if (!Array.isArray(subjectKeys) || !subjectKeys.length) return null;
+
+  const transactions = getTransactions();
+  const records = subjectKeys
+    .map((subjectKey) =>
+      insightsEngine.generatePayload({
+        transactions,
+        state,
+        subjectKey,
+        subjectLabel: SUBJECT_KEY_TO_LABEL[subjectKey] || groupName
+      })
+    )
+    .filter(Boolean);
+
+  if (!records.length) return null;
+
+  const dateScope = getCurrentDateScopeInfo();
+  return {
+    title: groupName,
+    summary: `${groupName} insights for ${dateScope.label}, built from the active dashboard data.`,
+    timeframeView: "dashboard",
+    contextBadges: getStaticInsightsContextBadges(),
+    insightCards: records.map((record) => ({
+      title: record.title,
+      items: record.insights || []
+    })),
+    recommendationCards: records.map((record) => ({
+      title: record.title,
+      items: record.recommendations || []
+    }))
+  };
+}
+
 function getDashboardInsightPayload(options = {}) {
   const subjectKey = options.subjectKey || getActiveInsightsSubjectKey();
-  return insightsEngine?.generatePayload
+  if (options.collectionMode === "group") {
+    const dynamicGroupPayload = buildDynamicGroupInsightPayload(options);
+    if (dynamicGroupPayload) return dynamicGroupPayload;
+  }
+
+  const dynamicPayload = insightsEngine?.generatePayload
     ? insightsEngine.generatePayload({
         transactions: getTransactions(),
         state,
@@ -1419,6 +1633,9 @@ function getDashboardInsightPayload(options = {}) {
         subjectLabel: options.subjectLabel || SUBJECT_KEY_TO_LABEL[subjectKey] || getActiveChartLabel()
       })
     : null;
+  if (dynamicPayload) return dynamicPayload;
+
+  return buildStaticInsightPayload(options);
 }
 
 window.getDashboardInsightPayload = getDashboardInsightPayload;
@@ -1429,13 +1646,16 @@ function renderInsightsWorkspace() {
   const titleEl = document.getElementById("liveInsightsTitle");
   const introEl = document.getElementById("liveInsightsIntro");
   const badges = document.getElementById("liveInsightsBadges");
-  const payload = getDashboardInsightPayload();
+  const payload = getDashboardInsightPayload({
+    collectionMode: "group",
+    groupName: getActiveChartGroup()
+  });
 
   if (titleEl) {
-    titleEl.textContent = `Insights for ${payload?.title || "Dashboard"}`;
+    titleEl.textContent = `${payload?.title || "Dashboard"} Insight & Reco`;
   }
   if (introEl) {
-    introEl.textContent = payload?.summary || "Live recommendations will appear here as filters change.";
+    introEl.textContent = payload?.summary || "Curated recommendations will appear here as filters change.";
   }
   if (badges) {
     badges.innerHTML = (payload?.contextBadges || [])
@@ -1443,11 +1663,11 @@ function renderInsightsWorkspace() {
       .join("");
   }
 
-  renderInsightCardsInto("pageInsightsGrid", `${payload?.title || "Dashboard"} Insights`, payload?.insights || []);
-  renderInsightCardsInto(
+  renderInsightCardCollection("pageInsightsGrid", payload?.insightCards || [], `${payload?.title || "Dashboard"} Insights`);
+  renderInsightCardCollection(
     "pageRecommendationsGrid",
-    `${payload?.title || "Dashboard"} Recommendations`,
-    payload?.recommendations || []
+    payload?.recommendationCards || [],
+    `${payload?.title || "Dashboard"} Recommendations`
   );
 }
 
@@ -1496,6 +1716,7 @@ function renderAll() {
   renderCityPie(filtered);
   syncCategoryViews();
   syncSingleChartView();
+  decorateDashboardModalTriggers();
   renderInsightsWorkspace();
   initCardZoom();
   syncZoomOverlayContent();
@@ -1507,10 +1728,15 @@ function renderAll() {
 function initFilters() {
   const allTransactions = getTransactions();
   normalizeDashboardState(allTransactions);
-  const years = [DASHBOARD_YEAR];
+  const years = [
+    ALL_YEARS,
+    ...(insightsEngine?.getAvailableYears ? insightsEngine.getAvailableYears(allTransactions) : uniqueYears(allTransactions))
+      .slice()
+      .sort((a, b) => Number(b) - Number(a))
+  ];
   const months = ["All", ...MONTHS];
-  const cities = ["All", ...DASHBOARD_BRANCHES];
-  const channels = ["All", ...DASHBOARD_CHANNELS];
+  const cities = ["All", ...uniqueCities(allTransactions)];
+  const channels = ["All", ...uniqueChannels(allTransactions)];
 
   renderFilterButtons("yearFilter", years, state.year, (value) => {
     state.year = value;
@@ -1557,12 +1783,21 @@ window.addEventListener("storage", () => {
   renderAll();
 });
 
-initSidebar();
-initRefreshButton();
-initFullscreenButton();
-initPresentationMode();
-initResetViewButton();
-initFilters();
-initDateRangeInputs();
-renderAll();
-initLoadingState();
+async function initDashboardApp() {
+  await hydrateTransactions();
+  Object.assign(state, loadDashboardState());
+  initSidebar();
+  initRefreshButton();
+  initFullscreenButton();
+  initPresentationMode();
+  initResetViewButton();
+  initInsightsViewButton();
+  initDashboardModalInteractions();
+  renderDataSourceStatus();
+  initFilters();
+  initDateRangeInputs();
+  renderAll();
+  initLoadingState();
+}
+
+initDashboardApp();

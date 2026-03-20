@@ -1,8 +1,10 @@
 (function initDashboardInsightsModal() {
   const modal = document.getElementById("dashboardInsightsModal");
+  const dialog = modal?.querySelector(".dashboard-insights-dialog");
   const closeButton = document.getElementById("dashboardInsightsClose");
   const modalTitle = document.getElementById("dashboardInsightsModalTitle");
   const modalIntro = document.getElementById("dashboardInsightsModalIntro");
+  const contextBadges = document.getElementById("dashboardInsightsContextBadges");
   const insightsSectionTitle = document.getElementById("dashboardInsightsSectionTitle");
   const insightsSectionIntro = document.getElementById("dashboardInsightsSectionIntro");
   const recommendationsSectionTitle = document.getElementById("dashboardRecommendationsSectionTitle");
@@ -12,9 +14,11 @@
 
   if (
     !modal ||
+    !dialog ||
     !closeButton ||
     !modalTitle ||
     !modalIntro ||
+    !contextBadges ||
     !insightsSectionTitle ||
     !insightsSectionIntro ||
     !recommendationsSectionTitle ||
@@ -71,10 +75,41 @@
     `;
   }
 
+  function renderCardCollection(container, records, emptyTitle) {
+    if (!Array.isArray(records) || !records.length) {
+      renderCards(container, emptyTitle, []);
+      return;
+    }
+
+    container.innerHTML = records
+      .map(
+        (record) => `
+          <article class="insight-recommendation-card panel-blue card border-0 shadow-sm">
+            <h3>${escapeHtml(record.title || "Insight")}</h3>
+            <div class="insight-detail-list">
+              ${(record.items || [])
+                .map(
+                  (item) => `
+                    <div class="insight-detail-item">
+                      <span class="insight-detail-label">${escapeHtml(item.label || "Insight")}</span>
+                      <p>${escapeHtml(item.text || "")}</p>
+                    </div>
+                  `
+                )
+                .join("")}
+            </div>
+          </article>
+        `
+      )
+      .join("");
+  }
+
   function formatScopeLabel(value) {
     if (value === "range") return "date range";
     if (value === "year") return "year";
     if (value === "month") return "month";
+    if (value === "allYears") return "all years";
+    if (value === "monthAllYears") return "month";
     return value || "dashboard";
   }
 
@@ -90,22 +125,33 @@
   }
 
   function renderPayload(payload) {
-    const badgeSummary = (payload?.contextBadges || []).join(" | ");
+    const badgeList = Array.isArray(payload?.contextBadges) ? payload.contextBadges.filter(Boolean) : [];
+    const badgeSummary = badgeList.join(" | ");
     const scopeLabel = formatScopeLabel(payload?.timeframeView);
-    modalTitle.textContent = `${payload?.title || "Dashboard"} Insights and Recommendations`;
+    const hasCollectionCards = Array.isArray(payload?.insightCards) || Array.isArray(payload?.recommendationCards);
+    modalTitle.textContent = `${payload?.title || "Dashboard"} Insight & Reco`;
     modalIntro.textContent = badgeSummary
       ? `${payload?.summary || ""} Current context: ${badgeSummary}.`
       : payload?.summary || "Live dashboard insights.";
+    contextBadges.innerHTML = badgeList
+      .map((badge) => `<span class="dashboard-insights-badge">${escapeHtml(badge)}</span>`)
+      .join("");
     insightsSectionTitle.textContent = `${payload?.title || "Dashboard"} Insights`;
-    insightsSectionIntro.textContent = `Active ${scopeLabel} observations for the current state.`;
+    insightsSectionIntro.textContent = `Key ${scopeLabel} observations for the current dashboard state.`;
     recommendationsSectionTitle.textContent = `${payload?.title || "Dashboard"} Recommendations`;
     recommendationsSectionIntro.textContent = `Suggested next moves for the current ${scopeLabel} view.`;
 
-    renderCards(
-      insightsGrid,
-      `${scopeLabel.charAt(0).toUpperCase() + scopeLabel.slice(1)} Insights`,
-      payload?.insights || []
-    );
+    if (hasCollectionCards) {
+      renderCardCollection(insightsGrid, payload?.insightCards || [], `${payload?.title || "Dashboard"} Insights`);
+      renderCardCollection(
+        recommendationsGrid,
+        payload?.recommendationCards || [],
+        `${payload?.title || "Dashboard"} Recommendations`
+      );
+      return;
+    }
+
+    renderCards(insightsGrid, `${scopeLabel.charAt(0).toUpperCase() + scopeLabel.slice(1)} Insights`, payload?.insights || []);
     renderCards(
       recommendationsGrid,
       `${scopeLabel.charAt(0).toUpperCase() + scopeLabel.slice(1)} Recommendations`,
@@ -115,6 +161,8 @@
 
   function buildPayload(trigger) {
     const subjectKey = resolveSubjectKey(trigger);
+    const collectionMode = trigger?.dataset?.collectionMode || "";
+    const groupName = trigger?.dataset?.groupName || "";
     if (typeof window.getDashboardInsightPayload !== "function") {
       return {
         title: trigger?.dataset?.modalLabel || "Dashboard",
@@ -128,12 +176,15 @@
 
     return window.getDashboardInsightPayload({
       subjectKey,
-      subjectLabel: trigger?.dataset?.modalLabel || ""
+      subjectLabel: trigger?.dataset?.modalLabel || "",
+      collectionMode,
+      groupName
     });
   }
 
   function openModal(trigger) {
     lastTrigger = trigger || null;
+    dialog.classList.toggle("is-fullscreen", trigger?.dataset?.modalVariant === "fullscreen");
     renderPayload(buildPayload(trigger));
     modal.hidden = false;
     requestAnimationFrame(() => {
@@ -149,6 +200,7 @@
     window.setTimeout(() => {
       if (!modal.classList.contains("is-open")) {
         modal.hidden = true;
+        dialog.classList.remove("is-fullscreen");
       }
     }, 180);
     if (lastTrigger instanceof HTMLElement && lastTrigger.isConnected) {

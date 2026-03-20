@@ -13,810 +13,6 @@
     <script src="tailwind-config.js"></script>
     <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
     <script src="app-ui.js" defer></script>
-    <style>
-      body[data-dashboard-page="insights"] {
-        --insights-shell-border: rgba(136, 110, 92, 0.16);
-        --insights-shell-line: rgba(150, 122, 104, 0.18);
-        --insights-shell-soft: rgba(255, 255, 255, 0.72);
-        --insights-shell-shadow: 0 22px 48px rgba(92, 68, 52, 0.14);
-        --insights-shell-shadow-hover: 0 26px 56px rgba(92, 68, 52, 0.18);
-        --insights-title: #302620;
-        --insights-body: #5f5147;
-        --insights-accent: #b86f46;
-        --insights-accent-soft: #f1dbcf;
-        --insights-highlight: #f2bf62;
-        --insights-sage: #d9e5dd;
-        --insights-surface: linear-gradient(180deg, rgba(255, 252, 248, 0.98) 0%, rgba(247, 240, 233, 0.98) 100%);
-        --insights-surface-strong: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 242, 235, 0.98) 100%);
-        --insights-chart-surface: linear-gradient(180deg, rgba(255, 251, 247, 0.98) 0%, rgba(247, 238, 230, 0.96) 100%);
-      }
-
-      body[data-dashboard-page="insights"] .coffee-main-grid {
-        gap: 1.25rem;
-      }
-
-      body[data-dashboard-page="insights"] #dashboardChartsArea {
-        gap: 1rem;
-      }
-
-      body[data-dashboard-page="insights"] .kpi-strip {
-        gap: 0.95rem;
-      }
-
-      body[data-dashboard-page="insights"] .stat-card {
-        min-height: 166px;
-        border-radius: 24px !important;
-        border-color: var(--insights-shell-border) !important;
-        background:
-          radial-gradient(circle at top right, rgba(242, 191, 98, 0.22), transparent 32%),
-          linear-gradient(180deg, rgba(255, 253, 249, 0.98) 0%, rgba(245, 238, 231, 0.98) 100%) !important;
-        box-shadow: var(--insights-shell-shadow) !important;
-      }
-
-      body[data-dashboard-page="insights"] .stat-card p {
-        max-width: 18ch;
-        font-size: 0.82rem !important;
-        line-height: 1.55 !important;
-      }
-
-      body[data-dashboard-page="insights"] .stat-card h2 {
-        font-size: clamp(1.6rem, 1.95vw, 2.2rem) !important;
-      }
-
-      body[data-dashboard-page="insights"] .insight-recommendation-section {
-        position: relative;
-        padding: 1.35rem !important;
-        border-radius: 30px !important;
-        border-color: var(--insights-shell-border) !important;
-        background:
-          radial-gradient(circle at top right, rgba(242, 191, 98, 0.14), transparent 34%),
-          radial-gradient(circle at bottom left, rgba(217, 229, 221, 0.38), transparent 26%),
-          var(--insights-surface) !important;
-        box-shadow: var(--insights-shell-shadow) !important;
-      }
-
-      body[data-dashboard-page="insights"] .insight-recommendation-section::before,
-      body[data-dashboard-page="insights"] .viz-panel.chart-card::before {
-        content: "";
-        position: absolute;
-        inset: 10px;
-        border-radius: inherit;
-        border: 1px solid var(--insights-shell-soft);
-        pointer-events: none;
-      }
-
-      body[data-dashboard-page="insights"] .insight-recommendation-head {
-        display: grid;
-        gap: 1rem;
-        align-items: start;
-        margin-bottom: 1rem !important;
-        padding-bottom: 1rem;
-        border-bottom: 1px solid rgba(165, 137, 117, 0.16);
-      }
-
-      @media (min-width: 980px) {
-        body[data-dashboard-page="insights"] .insight-recommendation-head {
-          grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
-        }
-      }
-
-      body[data-dashboard-page="insights"] .section-heading-copy,
-      body[data-dashboard-page="insights"] .panel-heading-copy {
-        display: grid;
-        gap: 0.35rem;
-      }
-
-      body[data-dashboard-page="insights"] .section-kicker,
-      body[data-dashboard-page="insights"] .panel-kicker,
-      body[data-dashboard-page="insights"] .chart-kicker {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.45rem;
-        width: fit-content;
-        padding: 0.42rem 0.72rem;
-        border: 1px solid rgba(184, 141, 105, 0.18);
-        border-radius: 999px;
-        background: rgba(255, 252, 247, 0.9);
-        box-shadow: 0 10px 20px rgba(92, 68, 52, 0.08);
-        color: var(--insights-accent);
-        font-size: 0.72rem;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-      }
-
-      body[data-dashboard-page="insights"] .section-kicker-icon {
-        display: inline-grid;
-        place-items: center;
-        width: 1.35rem;
-        height: 1.35rem;
-        border-radius: 999px;
-        background: linear-gradient(135deg, rgba(242, 191, 98, 0.24), rgba(184, 111, 70, 0.14));
-        color: var(--insights-accent);
-        font-size: 0.8rem;
-        line-height: 1;
-      }
-
-      body[data-dashboard-page="insights"] .insight-recommendation-head h2,
-      body[data-dashboard-page="insights"] .dashboard-insights-title-wrap h2 {
-        font-size: clamp(1.42rem, 1.78vw, 1.86rem) !important;
-        font-weight: 700 !important;
-        line-height: 1.08 !important;
-        color: var(--insights-title) !important;
-      }
-
-      body[data-dashboard-page="insights"] .insight-recommendation-head p,
-      body[data-dashboard-page="insights"] .panel-heading-copy p {
-        max-width: 64ch;
-        font-size: 0.92rem !important;
-        line-height: 1.7 !important;
-        color: var(--insights-body) !important;
-      }
-
-      body[data-dashboard-page="insights"] .section-head-note {
-        display: grid;
-        gap: 0.3rem;
-        padding: 1rem 1.05rem;
-        border: 1px solid rgba(163, 133, 114, 0.18);
-        border-radius: 22px;
-        background:
-          linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(246, 238, 232, 0.92) 100%);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
-      }
-
-      body[data-dashboard-page="insights"] .section-head-note span {
-        font-size: 0.72rem;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--insights-accent);
-      }
-
-      body[data-dashboard-page="insights"] .section-head-note strong {
-        font-size: 1rem;
-        line-height: 1.3;
-        color: var(--insights-title);
-      }
-
-      body[data-dashboard-page="insights"] .section-head-note p {
-        margin: 0;
-        font-size: 0.84rem;
-        line-height: 1.6;
-        color: var(--insights-body);
-      }
-
-      body[data-dashboard-page="insights"] #liveInsightsBadges {
-        margin-bottom: 1rem !important;
-        padding: 0.9rem;
-        border: 1px solid rgba(159, 131, 111, 0.16);
-        border-radius: 22px;
-        background:
-          linear-gradient(180deg, rgba(255, 255, 255, 0.84) 0%, rgba(248, 241, 234, 0.92) 100%);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.68);
-      }
-
-      body[data-dashboard-page="insights"] #liveInsightsBadges .badge {
-        padding: 0.5rem 0.82rem !important;
-        border-radius: 999px !important;
-        border-color: rgba(182, 145, 118, 0.22) !important;
-        background:
-          linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(245, 236, 228, 0.96) 100%) !important;
-        color: var(--insights-title) !important;
-        font-size: 0.74rem !important;
-        font-weight: 700 !important;
-        letter-spacing: 0.03em;
-        box-shadow: 0 8px 18px rgba(92, 68, 52, 0.08);
-      }
-
-      body[data-dashboard-page="insights"] .insight-board {
-        gap: 1rem !important;
-      }
-
-      body[data-dashboard-page="insights"] .insight-board-panel {
-        position: relative;
-        padding: 1rem !important;
-        border-radius: 24px !important;
-        border-color: rgba(157, 127, 106, 0.18) !important;
-        background: var(--insights-surface-strong) !important;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 16px 26px rgba(92, 68, 52, 0.08);
-      }
-
-      body[data-dashboard-page="insights"] .insight-board-head {
-        display: grid;
-        gap: 0.35rem;
-        margin-bottom: 0.95rem !important;
-        padding-bottom: 0.9rem !important;
-      }
-
-      body[data-dashboard-page="insights"] .insight-board-head h3 {
-        font-size: 1.12rem !important;
-      }
-
-      body[data-dashboard-page="insights"] .insight-board-head p {
-        margin: 0;
-        font-size: 0.86rem;
-        line-height: 1.6;
-        color: var(--insights-body);
-      }
-
-      body[data-dashboard-page="insights"] .insight-recommendation-grid {
-        gap: 0.85rem !important;
-      }
-
-      body[data-dashboard-page="insights"] .insight-recommendation-card {
-        position: relative;
-        padding: 1rem 1rem 1.05rem !important;
-        border-radius: 24px !important;
-        border-color: rgba(161, 132, 112, 0.18) !important;
-        background:
-          linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 242, 235, 0.94) 100%) !important;
-        box-shadow: 0 18px 34px rgba(92, 68, 52, 0.1) !important;
-        transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
-      }
-
-      body[data-dashboard-page="insights"] .insight-recommendation-card:hover {
-        transform: translateY(-2px);
-        box-shadow: var(--insights-shell-shadow-hover) !important;
-      }
-
-      body[data-dashboard-page="insights"] .insight-panel .insight-recommendation-card::after,
-      body[data-dashboard-page="insights"] #dashboardInsightsGrid .insight-recommendation-card::after {
-        content: "";
-        position: absolute;
-        inset: 0 auto 0 0;
-        width: 4px;
-        border-radius: 24px 0 0 24px;
-        background: linear-gradient(180deg, #b86f46 0%, #f2bf62 100%);
-      }
-
-      body[data-dashboard-page="insights"] .recommendation-panel .insight-recommendation-card::after,
-      body[data-dashboard-page="insights"] #dashboardRecommendationsGrid .insight-recommendation-card::after {
-        content: "";
-        position: absolute;
-        inset: 0 auto 0 0;
-        width: 4px;
-        border-radius: 24px 0 0 24px;
-        background: linear-gradient(180deg, #7b9a88 0%, #f2bf62 100%);
-      }
-
-      body[data-dashboard-page="insights"] .card-meta-line {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.45rem;
-        margin-bottom: 0.72rem;
-      }
-
-      body[data-dashboard-page="insights"] .card-type-badge {
-        display: inline-flex;
-        align-items: center;
-        min-height: 1.65rem;
-        padding: 0.26rem 0.62rem;
-        border-radius: 999px;
-        font-size: 0.69rem;
-        font-weight: 800;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-      }
-
-      body[data-dashboard-page="insights"] .insight-recommendation-card[data-card-type="insight"] .card-type-badge {
-        background: rgba(184, 111, 70, 0.12);
-        color: #a35e39;
-      }
-
-      body[data-dashboard-page="insights"] .insight-recommendation-card[data-card-type="recommendation"] .card-type-badge {
-        background: rgba(123, 154, 136, 0.14);
-        color: #607f6e;
-      }
-
-      body[data-dashboard-page="insights"] .card-type-caption {
-        font-size: 0.75rem;
-        font-weight: 700;
-        color: var(--insights-body);
-      }
-
-      body[data-dashboard-page="insights"] .card-dot {
-        width: 0.3rem;
-        height: 0.3rem;
-        border-radius: 999px;
-        background: rgba(120, 94, 77, 0.28);
-      }
-
-      body[data-dashboard-page="insights"] .insight-recommendation-card h3 {
-        margin-bottom: 0.9rem !important;
-        font-size: 1.08rem !important;
-        line-height: 1.25 !important;
-        color: var(--insights-title) !important;
-      }
-
-      body[data-dashboard-page="insights"] .insight-detail-list {
-        gap: 0.72rem !important;
-      }
-
-      body[data-dashboard-page="insights"] .insight-detail-item {
-        padding: 0.92rem 0.95rem !important;
-        border-radius: 18px !important;
-        border-color: rgba(167, 136, 113, 0.16) !important;
-        background:
-          linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(246, 239, 232, 0.88) 100%) !important;
-      }
-
-      body[data-dashboard-page="insights"] .insight-detail-label {
-        display: inline-flex;
-        align-items: center;
-        min-height: 1.6rem;
-        margin-bottom: 0.5rem !important;
-        padding: 0.22rem 0.6rem;
-        border-radius: 999px;
-        background: rgba(242, 191, 98, 0.16);
-        color: var(--insights-accent);
-        font-size: 0.69rem !important;
-        font-weight: 800 !important;
-      }
-
-      body[data-dashboard-page="insights"] .insight-detail-item p {
-        font-size: 0.92rem !important;
-        line-height: 1.68 !important;
-        color: var(--insights-title) !important;
-      }
-
-      body[data-dashboard-page="insights"] .viz-grid-top,
-      body[data-dashboard-page="insights"] .viz-grid-bottom,
-      body[data-dashboard-page="insights"] .detail-chart-view {
-        gap: 1rem !important;
-      }
-
-      body[data-dashboard-page="insights"] .viz-panel.chart-card {
-        position: relative;
-        padding: 1rem 1rem 1.05rem !important;
-        min-height: 344px;
-        border-radius: 28px !important;
-        border-color: var(--insights-shell-border) !important;
-        background:
-          radial-gradient(circle at top right, rgba(242, 191, 98, 0.16), transparent 30%),
-          radial-gradient(circle at bottom left, rgba(217, 229, 221, 0.42), transparent 24%),
-          var(--insights-surface) !important;
-        box-shadow: var(--insights-shell-shadow) !important;
-      }
-
-      body[data-dashboard-page="insights"] .chart-card-head {
-        display: grid;
-        gap: 0.42rem;
-        margin-bottom: 0.9rem !important;
-        padding-bottom: 0.85rem !important;
-      }
-
-      body[data-dashboard-page="insights"] .chart-card-head h3 {
-        font-size: 1.08rem !important;
-        line-height: 1.22 !important;
-        color: var(--insights-title) !important;
-      }
-
-      body[data-dashboard-page="insights"] .chart-subtitle {
-        font-size: 0.82rem !important;
-        line-height: 1.55 !important;
-        color: var(--insights-body) !important;
-      }
-
-      body[data-dashboard-page="insights"] .chart-stage {
-        position: relative;
-        display: flex;
-        flex: 1 1 auto;
-        min-height: 260px;
-        padding: 0.95rem;
-        border: 1px solid rgba(159, 132, 114, 0.14);
-        border-radius: 22px;
-        background:
-          radial-gradient(circle at top right, rgba(255, 255, 255, 0.62), transparent 42%),
-          var(--insights-chart-surface);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
-      }
-
-      body[data-dashboard-page="insights"] .chart-stage::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        border-radius: inherit;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.58);
-        pointer-events: none;
-      }
-
-      body[data-dashboard-page="insights"] .chart-stage-svg {
-        align-items: center;
-      }
-
-      body[data-dashboard-page="insights"] .chart-stage-bars {
-        align-items: stretch;
-      }
-
-      body[data-dashboard-page="insights"] .chart-stage-split {
-        display: grid;
-        grid-template-columns: minmax(0, 1.08fr) minmax(220px, 0.92fr);
-        gap: 1rem;
-        align-items: stretch;
-      }
-
-      @media (max-width: 960px) {
-        body[data-dashboard-page="insights"] .chart-stage-split {
-          grid-template-columns: minmax(0, 1fr);
-        }
-      }
-
-      body[data-dashboard-page="insights"] .chart-stage-visual {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 0;
-        min-height: 100%;
-        padding: 0.25rem;
-        border-radius: 18px;
-        background: rgba(255, 255, 255, 0.36);
-      }
-
-      body[data-dashboard-page="insights"] .chart-stage-visual-centered {
-        align-items: center;
-        justify-content: center;
-      }
-
-      body[data-dashboard-page="insights"] #monthlyRevenueTrendChart,
-      body[data-dashboard-page="insights"] #salesByDayChart,
-      body[data-dashboard-page="insights"] #branchPerformancePie {
-        min-height: 290px !important;
-      }
-
-      body[data-dashboard-page="insights"] #branchPerformancePie {
-        max-width: 320px;
-        margin-inline: auto;
-      }
-
-      body[data-dashboard-page="insights"] .viz-bars {
-        width: 100%;
-        gap: 0.8rem !important;
-      }
-
-      body[data-dashboard-page="insights"] .hbar-row,
-      body[data-dashboard-page="insights"] .insight-sidebar-row,
-      body[data-dashboard-page="insights"] .insight-column,
-      body[data-dashboard-page="insights"] .insight-legend-row,
-      body[data-dashboard-page="insights"] .city-legend > div {
-        transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease, background 180ms ease;
-      }
-
-      body[data-dashboard-page="insights"] .hbar-row,
-      body[data-dashboard-page="insights"] .insight-sidebar-row {
-        padding: 0.95rem 1rem !important;
-        border: 1px solid rgba(159, 132, 114, 0.15);
-        border-radius: 18px;
-        background:
-          linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(247, 239, 232, 0.92) 100%);
-        box-shadow: 0 12px 24px rgba(92, 68, 52, 0.06);
-      }
-
-      body[data-dashboard-page="insights"] .hbar-row:hover,
-      body[data-dashboard-page="insights"] .insight-sidebar-row:hover,
-      body[data-dashboard-page="insights"] .insight-column:hover,
-      body[data-dashboard-page="insights"] .insight-legend-row:hover,
-      body[data-dashboard-page="insights"] .city-legend > div:hover {
-        transform: translateY(-2px);
-        border-color: rgba(184, 111, 70, 0.24);
-        box-shadow: 0 18px 30px rgba(92, 68, 52, 0.1);
-      }
-
-      body[data-dashboard-page="insights"] .hbar-label,
-      body[data-dashboard-page="insights"] .insight-sidebar-meta strong,
-      body[data-dashboard-page="insights"] .insight-legend-copy strong,
-      body[data-dashboard-page="insights"] .insight-column strong {
-        font-size: 0.9rem !important;
-        line-height: 1.35;
-        color: var(--insights-title) !important;
-      }
-
-      body[data-dashboard-page="insights"] .hbar-value,
-      body[data-dashboard-page="insights"] .insight-sidebar-meta span,
-      body[data-dashboard-page="insights"] .insight-column-value,
-      body[data-dashboard-page="insights"] .insight-legend-copy span {
-        font-size: 0.78rem !important;
-        line-height: 1.5;
-        color: var(--insights-body) !important;
-      }
-
-      body[data-dashboard-page="insights"] .hbar-track,
-      body[data-dashboard-page="insights"] .insight-sidebar-track {
-        height: 12px !important;
-        border-radius: 999px !important;
-        background: rgba(219, 205, 193, 0.86) !important;
-        box-shadow: inset 0 1px 2px rgba(92, 68, 52, 0.08);
-      }
-
-      body[data-dashboard-page="insights"] .hbar-fill,
-      body[data-dashboard-page="insights"] .insight-sidebar-fill,
-      body[data-dashboard-page="insights"] .insight-column-bar {
-        box-shadow:
-          inset 0 -1px 0 rgba(255, 255, 255, 0.32),
-          0 10px 18px rgba(184, 111, 70, 0.18);
-      }
-
-      body[data-dashboard-page="insights"] .hbar-row:hover .hbar-fill,
-      body[data-dashboard-page="insights"] .insight-sidebar-row:hover .insight-sidebar-fill,
-      body[data-dashboard-page="insights"] .insight-column:hover .insight-column-bar {
-        filter: saturate(1.08) brightness(1.04);
-      }
-
-      body[data-dashboard-page="insights"] .insight-donut-layout {
-        gap: 1.05rem !important;
-      }
-
-      body[data-dashboard-page="insights"] .insight-donut-chart {
-        width: 192px !important;
-        height: 192px !important;
-        box-shadow:
-          inset 0 0 0 1px rgba(156, 128, 109, 0.12),
-          0 24px 36px rgba(92, 68, 52, 0.12) !important;
-      }
-
-      body[data-dashboard-page="insights"] .insight-donut-core {
-        width: 100px !important;
-        height: 100px !important;
-        background:
-          linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 241, 234, 0.98) 100%) !important;
-      }
-
-      body[data-dashboard-page="insights"] .insight-legend-row {
-        padding: 0.8rem 0.9rem !important;
-        border: 1px solid rgba(159, 132, 114, 0.14) !important;
-        background:
-          linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(247, 239, 232, 0.9) 100%) !important;
-      }
-
-      body[data-dashboard-page="insights"] .insight-swatch,
-      body[data-dashboard-page="insights"] .city-legend > div > span {
-        width: 0.8rem !important;
-        height: 0.8rem !important;
-        border-radius: 999px !important;
-        box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.58);
-      }
-
-      body[data-dashboard-page="insights"] .insight-column {
-        padding: 0.95rem 0.75rem !important;
-        border: 1px solid rgba(159, 132, 114, 0.15) !important;
-        border-radius: 20px !important;
-        background:
-          linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(247, 239, 232, 0.92) 100%) !important;
-        box-shadow: 0 12px 24px rgba(92, 68, 52, 0.08);
-      }
-
-      body[data-dashboard-page="insights"] .insight-column-bar {
-        max-width: 78px !important;
-        border-radius: 22px 22px 12px 12px !important;
-      }
-
-      body[data-dashboard-page="insights"] .city-legend {
-        align-content: start;
-        gap: 0.75rem !important;
-      }
-
-      body[data-dashboard-page="insights"] .city-legend > div {
-        display: grid !important;
-        grid-template-columns: auto minmax(0, 1fr);
-        gap: 0.75rem !important;
-        align-items: center;
-        padding: 0.85rem 0.95rem !important;
-        border: 1px solid rgba(159, 132, 114, 0.16) !important;
-        border-radius: 18px !important;
-        background:
-          linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(247, 239, 232, 0.92) 100%) !important;
-        color: var(--insights-title) !important;
-        font-size: 0.85rem !important;
-        font-weight: 600;
-        line-height: 1.55;
-        box-shadow: 0 12px 24px rgba(92, 68, 52, 0.06);
-      }
-
-      body[data-dashboard-page="insights"] svg {
-        overflow: visible;
-      }
-
-      body[data-dashboard-page="insights"] svg text {
-        fill: #635349 !important;
-        font-family: "Barlow", sans-serif !important;
-        font-size: 11.5px !important;
-        font-weight: 600 !important;
-        letter-spacing: 0.01em;
-      }
-
-      body[data-dashboard-page="insights"] svg line {
-        stroke: rgba(123, 96, 79, 0.14) !important;
-      }
-
-      body[data-dashboard-page="insights"] svg path,
-      body[data-dashboard-page="insights"] svg rect,
-      body[data-dashboard-page="insights"] svg circle,
-      body[data-dashboard-page="insights"] svg polyline {
-        transition:
-          transform 180ms ease,
-          opacity 180ms ease,
-          fill 180ms ease,
-          stroke 180ms ease,
-          filter 180ms ease;
-      }
-
-      body[data-dashboard-page="insights"] #monthlyRevenueTrendChart rect,
-      body[data-dashboard-page="insights"] #topProductsRevenueBars svg rect {
-        cursor: pointer;
-      }
-
-      body[data-dashboard-page="insights"] #monthlyRevenueTrendChart rect:hover,
-      body[data-dashboard-page="insights"] #topProductsRevenueBars svg rect:hover {
-        transform: translateY(-3px);
-        filter: drop-shadow(0 12px 20px rgba(184, 111, 70, 0.22));
-      }
-
-      body[data-dashboard-page="insights"] #salesByDayChart:hover circle,
-      body[data-dashboard-page="insights"] #branchPerformancePie:hover path {
-        opacity: 0.42;
-      }
-
-      body[data-dashboard-page="insights"] #salesByDayChart circle:hover,
-      body[data-dashboard-page="insights"] #branchPerformancePie path:hover,
-      body[data-dashboard-page="insights"] #branchPerformancePie circle:hover {
-        opacity: 1 !important;
-        transform: scale(1.05);
-        filter: drop-shadow(0 12px 20px rgba(92, 68, 52, 0.18));
-      }
-
-      body[data-dashboard-page="insights"] #salesByDayChart circle {
-        cursor: pointer;
-        transform-origin: center;
-      }
-
-      body[data-dashboard-page="insights"] .empty-state {
-        display: grid;
-        place-items: center;
-        min-height: 160px;
-        border-style: solid !important;
-        border-color: rgba(159, 132, 114, 0.16) !important;
-        border-radius: 18px !important;
-        background:
-          linear-gradient(180deg, rgba(255, 255, 255, 0.84) 0%, rgba(247, 239, 232, 0.9) 100%) !important;
-        color: var(--insights-body) !important;
-      }
-
-      @media (min-width: 1024px) {
-        body[data-dashboard-page="insights"] #salesPerformanceDetail {
-          grid-template-columns: minmax(0, 1.55fr) minmax(0, 1.05fr) !important;
-          grid-template-rows: minmax(360px, auto) minmax(320px, auto) !important;
-          align-items: start !important;
-        }
-
-        body[data-dashboard-page="insights"] #salesPerformanceDetail .sales-performance-monthly {
-          grid-column: 1 !important;
-          grid-row: 1 !important;
-        }
-
-        body[data-dashboard-page="insights"] #salesPerformanceDetail .sales-performance-branch {
-          grid-column: 2 !important;
-          grid-row: 1 / span 2 !important;
-        }
-
-        body[data-dashboard-page="insights"] #salesPerformanceDetail .sales-performance-daily {
-          grid-column: 1 !important;
-          grid-row: 2 !important;
-        }
-
-        body[data-dashboard-page="insights"] #salesPerformanceDetail .sales-performance-monthly,
-        body[data-dashboard-page="insights"] #salesPerformanceDetail .sales-performance-branch,
-        body[data-dashboard-page="insights"] #salesPerformanceDetail .sales-performance-daily {
-          min-height: 0 !important;
-          overflow: hidden;
-        }
-
-        body[data-dashboard-page="insights"] #salesPerformanceDetail .sales-performance-monthly .chart-stage {
-          min-height: 300px;
-        }
-
-        body[data-dashboard-page="insights"] #salesPerformanceDetail .sales-performance-daily .chart-stage {
-          min-height: 240px;
-        }
-
-        body[data-dashboard-page="insights"] #salesPerformanceDetail .sales-performance-branch .chart-stage {
-          min-height: 100%;
-        }
-
-        body[data-dashboard-page="insights"] #customerInsightsDetail {
-          grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) !important;
-          grid-template-rows: minmax(320px, auto) minmax(320px, auto) !important;
-          align-items: start !important;
-        }
-
-        body[data-dashboard-page="insights"] #customerInsightsDetail .customer-insights-payment {
-          grid-column: 1 !important;
-          grid-row: 1 / span 2 !important;
-        }
-
-        body[data-dashboard-page="insights"] #customerInsightsDetail .customer-insights-discounts {
-          grid-column: 2 !important;
-          grid-row: 1 !important;
-        }
-
-        body[data-dashboard-page="insights"] #customerInsightsDetail .customer-insights-channel {
-          grid-column: 2 !important;
-          grid-row: 2 !important;
-        }
-
-        body[data-dashboard-page="insights"] #customerInsightsDetail .customer-insights-payment,
-        body[data-dashboard-page="insights"] #customerInsightsDetail .customer-insights-discounts,
-        body[data-dashboard-page="insights"] #customerInsightsDetail .customer-insights-channel,
-        body[data-dashboard-page="insights"] #productPerformanceDetail .product-performance-top,
-        body[data-dashboard-page="insights"] #productPerformanceDetail .product-performance-category,
-        body[data-dashboard-page="insights"] #productPerformanceDetail .product-performance-status,
-        body[data-dashboard-page="insights"] #salesPerformanceDetail .sales-performance-monthly,
-        body[data-dashboard-page="insights"] #salesPerformanceDetail .sales-performance-branch,
-        body[data-dashboard-page="insights"] #salesPerformanceDetail .sales-performance-daily {
-          min-height: 0 !important;
-          overflow: hidden;
-        }
-
-        body[data-dashboard-page="insights"] #customerInsightsDetail .customer-insights-payment .chart-stage {
-          min-height: 100%;
-        }
-
-        body[data-dashboard-page="insights"] #customerInsightsDetail .customer-insights-discounts .chart-stage,
-        body[data-dashboard-page="insights"] #customerInsightsDetail .customer-insights-channel .chart-stage {
-          min-height: 240px;
-        }
-
-        body[data-dashboard-page="insights"] #productPerformanceDetail {
-          grid-template-columns: minmax(0, 1.55fr) minmax(0, 1.05fr) !important;
-          grid-template-rows: minmax(360px, auto) minmax(320px, auto) !important;
-          align-items: start !important;
-        }
-
-        body[data-dashboard-page="insights"] #productPerformanceDetail .product-performance-top {
-          grid-column: 1 !important;
-          grid-row: 1 !important;
-        }
-
-        body[data-dashboard-page="insights"] #productPerformanceDetail .product-performance-status {
-          grid-column: 2 !important;
-          grid-row: 1 / span 2 !important;
-        }
-
-        body[data-dashboard-page="insights"] #productPerformanceDetail .product-performance-category {
-          grid-column: 1 !important;
-          grid-row: 2 !important;
-        }
-
-        body[data-dashboard-page="insights"] #productPerformanceDetail .product-performance-top .chart-stage {
-          min-height: 300px;
-        }
-
-        body[data-dashboard-page="insights"] #productPerformanceDetail .product-performance-category .chart-stage {
-          min-height: 240px;
-        }
-
-        body[data-dashboard-page="insights"] #productPerformanceDetail .product-performance-status .chart-stage {
-          min-height: 100%;
-        }
-      }
-
-      @media (max-width: 767px) {
-        body[data-dashboard-page="insights"] .insight-recommendation-section,
-        body[data-dashboard-page="insights"] .viz-panel.chart-card {
-          padding: 1rem !important;
-          border-radius: 24px !important;
-        }
-
-        body[data-dashboard-page="insights"] .chart-stage {
-          min-height: 232px;
-          padding: 0.8rem;
-        }
-
-        body[data-dashboard-page="insights"] .insight-donut-chart {
-          width: 176px !important;
-          height: 176px !important;
-        }
-      }
-    </style>
   </head>
   <body class="coffee-theme is-loading" data-dashboard-page="insights">
     <div class="layout container-fluid g-0">
@@ -853,7 +49,7 @@
                 <path d="M4 5h16M4 12h16M4 19h16" />
               </svg>
             </span>
-            <span class="nav-label">Insight & Recommendation</span>
+            <span class="nav-label">Insight & Reco</span>
           </a>
         </nav>
       </aside>
@@ -965,29 +161,31 @@
 
               <section class="panel-blue card border-0 shadow-sm insight-recommendation-section">
                 <div class="insight-recommendation-head">
-                  <div class="section-heading-copy">
-                    <span class="section-kicker">
-                      <span class="section-kicker-icon" aria-hidden="true">◌</span>
-                      Performance Intelligence
-                    </span>
-                    <h2 id="liveInsightsTitle">Live Insights and Recommendations</h2>
-                    <p id="liveInsightsIntro">Active observations tied to the current branch, chart, and period selection.</p>
-                  </div>
-                  <div class="section-head-note">
-                    <span>Live View</span>
-                    <strong>Context-aware observations</strong>
-                    <p>Updates automatically as the active chart group, branch, channel, month, and date range change.</p>
+                  <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="min-w-0">
+                      <h2 id="liveInsightsTitle">Live Insight & Reco</h2>
+                      <p id="liveInsightsIntro">Active observations tied to the current branch, chart, and period selection.</p>
+                    </div>
+                    <button
+                      type="button"
+                      class="btn btn-outline-secondary btn-sm inline-flex items-center gap-2 self-start"
+                      id="openInsightsFullscreenButton"
+                      data-collection-mode="group"
+                      data-modal-variant="fullscreen"
+                      data-modal-label="Insight & Reco"
+                      aria-label="View fullscreen insight and reco"
+                      title="View fullscreen insight and reco"
+                    >
+                      <i class="bi bi-arrows-angle-expand" aria-hidden="true"></i>
+                      <span>View</span>
+                    </button>
                   </div>
                 </div>
                 <div class="d-flex flex-wrap gap-2 mb-3" id="liveInsightsBadges"></div>
                 <div class="insight-board">
                   <section class="insight-board-panel insight-panel">
                     <div class="insight-board-head">
-                      <div class="panel-heading-copy">
-                        <span class="panel-kicker">Insight Feed</span>
-                        <h3>Insights</h3>
-                        <p>What the dashboard is detecting in the active sales context.</p>
-                      </div>
+                      <h3>Insights</h3>
                     </div>
                     <div class="insight-board-column">
                       <div class="insight-recommendation-grid insight-board-scroll" id="pageInsightsGrid"></div>
@@ -995,11 +193,7 @@
                   </section>
                   <section class="insight-board-panel recommendation-panel">
                     <div class="insight-board-head">
-                      <div class="panel-heading-copy">
-                        <span class="panel-kicker">Action Queue</span>
-                        <h3>Recommendations</h3>
-                        <p>Suggested next steps based on the same active filters and trends.</p>
-                      </div>
+                      <h3>Recommendations</h3>
                     </div>
                     <div class="insight-board-column">
                       <div class="insight-recommendation-grid insight-board-scroll" id="pageRecommendationsGrid"></div>
@@ -1012,108 +206,79 @@
                 <section class="viz-grid-bottom" id="salesPerformanceSection">
                   <article class="panel-blue viz-panel chart-card card border-0 shadow-sm" data-insight-key="monthlyRevenueTrendChart">
                     <div class="chart-card-head">
-                      <span class="chart-kicker">Revenue Trend</span>
                       <h3>Monthly Revenue Trend</h3>
                       <p class="chart-subtitle" id="subtitleMonthlyTrend">2024 · All Months · All Branches · All Channels</p>
                     </div>
-                    <div class="chart-stage chart-stage-svg">
-                      <svg id="monthlyRevenueTrendChart" viewBox="0 0 640 230"></svg>
-                    </div>
+                    <svg id="monthlyRevenueTrendChart" viewBox="0 0 640 230"></svg>
                   </article>
 
                   <article class="panel-blue viz-panel chart-card card border-0 shadow-sm" data-insight-key="branchPerformancePie">
                     <div class="chart-card-head">
-                      <span class="chart-kicker">Branch Contribution</span>
                       <h3>Branch Performance</h3>
                       <p class="chart-subtitle" id="subtitleBranchPerformance">2024 · All Months · All Branches · All Channels</p>
                     </div>
-                    <div class="chart-stage chart-stage-split">
-                      <div class="chart-stage-visual chart-stage-visual-centered">
-                        <svg id="branchPerformancePie" viewBox="0 0 280 220"></svg>
-                      </div>
-                      <div id="cityLegend" class="city-legend"></div>
-                    </div>
+                    <svg id="branchPerformancePie" viewBox="0 0 280 220"></svg>
+                    <div id="cityLegend" class="city-legend"></div>
                   </article>
 
                   <article class="panel-blue viz-panel chart-card card border-0 shadow-sm" data-insight-key="salesByDayChart">
                     <div class="chart-card-head">
-                      <span class="chart-kicker">Daily Pattern</span>
                       <h3>Sales by Day</h3>
                       <p class="chart-subtitle" id="subtitleSalesByDay">2024 · All Months · All Branches · All Channels</p>
                     </div>
-                    <div class="chart-stage chart-stage-svg">
-                      <svg id="salesByDayChart" viewBox="0 0 540 220"></svg>
-                    </div>
+                    <svg id="salesByDayChart" viewBox="0 0 540 220"></svg>
                   </article>
                 </section>
 
                 <section class="viz-grid-top dashboard-secondary" id="customerInsightsSection">
                   <article class="panel-blue viz-panel chart-card card border-0 shadow-sm" data-insight-key="paymentRevenueBars">
                     <div class="chart-card-head">
-                      <span class="chart-kicker">Customer Spend</span>
                       <h3>Payment Methods</h3>
                       <p class="chart-subtitle" id="subtitlePaymentMethods">2024 · All Months · All Branches · All Channels</p>
                     </div>
-                    <div class="chart-stage chart-stage-bars">
-                      <div id="paymentRevenueBars" class="viz-bars"></div>
-                    </div>
+                    <div id="paymentRevenueBars" class="viz-bars"></div>
                   </article>
 
                   <article class="panel-blue viz-panel chart-card card border-0 shadow-sm" data-insight-key="customerTypeDiscountBars">
                     <div class="chart-card-head">
-                      <span class="chart-kicker">Discount Behavior</span>
                       <h3>Customer Type Discounts</h3>
                       <p class="chart-subtitle" id="subtitleCustomerType">2024 · All Months · All Branches · All Channels</p>
                     </div>
-                    <div class="chart-stage chart-stage-bars">
-                      <div id="customerTypeDiscountBars" class="viz-bars"></div>
-                    </div>
+                    <div id="customerTypeDiscountBars" class="viz-bars"></div>
                   </article>
 
                   <article class="panel-blue viz-panel chart-card card border-0 shadow-sm" data-insight-key="salesChannelBars">
                     <div class="chart-card-head">
-                      <span class="chart-kicker">Channel Mix</span>
                       <h3>Sales Channel Mix</h3>
                       <p class="chart-subtitle" id="subtitleSalesChannel">2024 · All Months · All Branches · All Channels</p>
                     </div>
-                    <div class="chart-stage chart-stage-bars">
-                      <div id="salesChannelBars" class="viz-bars"></div>
-                    </div>
+                    <div id="salesChannelBars" class="viz-bars"></div>
                   </article>
                 </section>
 
                 <section class="viz-grid-top dashboard-tertiary" id="productPerformanceSection">
                   <article class="panel-blue viz-panel chart-card card border-0 shadow-sm" data-insight-key="topProductsRevenueBars">
                     <div class="chart-card-head">
-                      <span class="chart-kicker">Product Leaders</span>
                       <h3>Top Selling Products</h3>
                       <p class="chart-subtitle" id="subtitleTopProducts">2024 · All Months · All Branches · All Channels</p>
                     </div>
-                    <div class="chart-stage chart-stage-bars">
-                      <div id="topProductsRevenueBars" class="viz-bars"></div>
-                    </div>
+                    <div id="topProductsRevenueBars" class="viz-bars"></div>
                   </article>
 
                   <article class="panel-blue viz-panel chart-card card border-0 shadow-sm" data-insight-key="statusTransactionsBars">
                     <div class="chart-card-head">
-                      <span class="chart-kicker">Fulfillment Snapshot</span>
                       <h3>Order Status</h3>
                       <p class="chart-subtitle" id="subtitleOrderStatus">2024 · All Months · All Branches · All Channels</p>
                     </div>
-                    <div class="chart-stage chart-stage-bars">
-                      <div id="statusTransactionsBars" class="viz-bars"></div>
-                    </div>
+                    <div id="statusTransactionsBars" class="viz-bars"></div>
                   </article>
 
                   <article class="panel-blue viz-panel chart-card card border-0 shadow-sm" data-insight-key="revenueByCategoryBars">
                     <div class="chart-card-head">
-                      <span class="chart-kicker">Category Mix</span>
                       <h3>Revenue by Category</h3>
                       <p class="chart-subtitle" id="subtitleRevenueCategory">2024 · All Months · All Branches · All Channels</p>
                     </div>
-                    <div class="chart-stage chart-stage-bars">
-                      <div id="revenueByCategoryBars" class="viz-bars"></div>
-                    </div>
+                    <div id="revenueByCategoryBars" class="viz-bars"></div>
                   </article>
                 </section>
               </div>
@@ -1141,16 +306,17 @@
         <div class="dashboard-insights-modal-head">
           <div class="dashboard-insights-title-wrap">
             <p class="dashboard-insights-eyebrow">Dashboard Overlay</p>
-            <h2 id="dashboardInsightsModalTitle">Insights and Recommendations</h2>
+            <h2 id="dashboardInsightsModalTitle">Insight & Reco</h2>
             <p id="dashboardInsightsModalIntro">
               Sales highlights and suggested actions generated from seeded presentation data.
             </p>
+            <div class="dashboard-insights-context" id="dashboardInsightsContextBadges"></div>
           </div>
           <button
             type="button"
             class="dashboard-insights-close btn btn-outline-secondary"
             id="dashboardInsightsClose"
-            aria-label="Close insights and recommendations"
+            aria-label="Close insight and reco"
           >
             <i class="bi bi-x-lg" aria-hidden="true"></i>
           </button>
@@ -1182,150 +348,5 @@
     <script src="insights-engine.js"></script>
     <script src="function.js"></script>
     <script src="dashboard-modal.js"></script>
-    <script>
-      (function initInsightsRecommendationVisualLayer() {
-        if (document.body?.dataset?.dashboardPage !== "insights") return;
-
-        const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-        const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-        let rafId = 0;
-
-        function setTitle(node, value) {
-          if (!(node instanceof Element)) return;
-          const text = String(value || "").trim();
-          if (!text) return;
-          node.setAttribute("title", text);
-          let titleNode = node.querySelector(":scope > title");
-          if (!titleNode) {
-            titleNode = document.createElementNS("http://www.w3.org/2000/svg", "title");
-            node.prepend(titleNode);
-          }
-          titleNode.textContent = text;
-        }
-
-        function decorateCards(root = document) {
-          root.querySelectorAll(".insight-recommendation-card").forEach((card) => {
-            const inRecommendationColumn = Boolean(
-              card.closest(".recommendation-panel, #pageRecommendationsGrid, #dashboardRecommendationsGrid")
-            );
-            const cardType = inRecommendationColumn ? "recommendation" : "insight";
-            card.dataset.cardType = cardType;
-
-            if (!card.querySelector(".card-meta-line")) {
-              const heading = card.querySelector("h3");
-              if (heading) {
-                const meta = document.createElement("div");
-                meta.className = "card-meta-line";
-                meta.innerHTML = `
-                  <span class="card-type-badge">${cardType === "recommendation" ? "Recommended Action" : "Live Insight"}</span>
-                  <span class="card-dot" aria-hidden="true"></span>
-                  <span class="card-type-caption">${cardType === "recommendation" ? "Operational next step" : "Business signal"}</span>
-                `;
-                card.insertBefore(meta, heading);
-              }
-            }
-
-            card.querySelectorAll(".insight-detail-item").forEach((item) => {
-              const label = item.querySelector(".insight-detail-label")?.textContent?.trim() || "Detail";
-              const copy = item.querySelector("p")?.textContent?.trim() || "";
-              const tooltip = copy ? `${label}: ${copy}` : label;
-              item.setAttribute("title", tooltip);
-            });
-          });
-        }
-
-        function decorateRows(root = document) {
-          root.querySelectorAll(".hbar-row, .insight-sidebar-row, .insight-legend-row, .city-legend > div").forEach((row) => {
-            row.setAttribute("tabindex", "0");
-            row.setAttribute("role", "group");
-            row.setAttribute("title", row.textContent.replace(/\s+/g, " ").trim());
-          });
-
-          root.querySelectorAll(".insight-column").forEach((column) => {
-            const value = column.querySelector(".insight-column-value")?.textContent?.trim() || "";
-            const label = column.querySelector("strong")?.textContent?.trim() || "Category";
-            column.setAttribute("tabindex", "0");
-            column.setAttribute("role", "group");
-            column.setAttribute("title", value ? `${label}: ${value}` : label);
-          });
-        }
-
-        function decoratePieChart() {
-          const svg = document.getElementById("branchPerformancePie");
-          const legendRows = [...document.querySelectorAll("#cityLegend > div")];
-          if (!svg) return;
-          const slices = [...svg.querySelectorAll("path, circle")];
-          slices.forEach((slice, index) => {
-            const label = legendRows[index]?.textContent?.replace(/\s+/g, " ").trim() || `Branch ${index + 1}`;
-            setTitle(slice, label);
-          });
-        }
-
-        function decorateWeekdayChart() {
-          const svg = document.getElementById("salesByDayChart");
-          if (!svg) return;
-          const circles = [...svg.querySelectorAll("circle")];
-          const texts = [...svg.querySelectorAll("text")].map((node) => node.textContent.trim()).filter(Boolean);
-          if (!circles.length) return;
-          const dayLabels = texts.slice(-7);
-          const valueLabels = texts.slice(-14, -7);
-          circles.forEach((circle, index) => {
-            const label = dayLabels[index] || WEEKDAYS[index] || `Day ${index + 1}`;
-            const value = valueLabels[index] || "Revenue data point";
-            setTitle(circle, `${label}: ${value}`);
-          });
-        }
-
-        function decorateMonthlyChart() {
-          const svg = document.getElementById("monthlyRevenueTrendChart");
-          if (!svg) return;
-          const bars = [...svg.querySelectorAll("rect")].filter((node) => Number(node.getAttribute("height")) > 18);
-          bars.forEach((bar, index) => {
-            const monthLabel = MONTHS[index] || `Month ${index + 1}`;
-            setTitle(bar, `${monthLabel} revenue`);
-          });
-        }
-
-        function decorateTopProductsChart() {
-          const svg = document.querySelector("#topProductsRevenueBars svg");
-          if (!svg) return;
-          const bars = [...svg.querySelectorAll("rect")].filter((node) => Number(node.getAttribute("height")) > 18);
-          bars.forEach((bar, index) => {
-            setTitle(bar, `Top product revenue bar ${index + 1}`);
-          });
-        }
-
-        function decorateAll() {
-          decorateCards();
-          decorateRows();
-          decoratePieChart();
-          decorateWeekdayChart();
-          decorateMonthlyChart();
-          decorateTopProductsChart();
-        }
-
-        function scheduleDecorate() {
-          if (rafId) window.cancelAnimationFrame(rafId);
-          rafId = window.requestAnimationFrame(() => {
-            rafId = 0;
-            decorateAll();
-          });
-        }
-
-        const targets = [document.getElementById("dashboardChartsArea"), document.getElementById("dashboardInsightsModal")].filter(Boolean);
-        const observer = new MutationObserver(() => {
-          scheduleDecorate();
-        });
-
-        targets.forEach((target) => {
-          observer.observe(target, {
-            childList: true,
-            subtree: true
-          });
-        });
-
-        scheduleDecorate();
-      })();
-    </script>
   </body>
 </html>

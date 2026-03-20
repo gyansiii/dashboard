@@ -1,8 +1,11 @@
 (function initDashboardInsightsEngine() {
+  const backend = window.DashboardBackend || {};
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const DAY_MS = 24 * 60 * 60 * 1000;
-  const DASHBOARD_YEAR = "2024";
+  const ALL_YEARS = "All";
+  const SUPPORTED_YEARS = backend.SUPPORTED_YEARS || ["2023", "2024", "2025"];
+  const DEFAULT_YEAR = backend.DEFAULT_YEAR || SUPPORTED_YEARS[SUPPORTED_YEARS.length - 1] || "2025";
 
   function parseDateValue(value) {
     const date = value instanceof Date ? new Date(value.getTime()) : new Date(String(value || ""));
@@ -131,29 +134,50 @@
     return getLibrary().subjects?.[subjectKey] || null;
   }
 
-  function getDataBounds(transactions) {
-    const dates = (Array.isArray(transactions) ? transactions : [])
-      .map((tx) => String(tx?.date || ""))
-      .filter((date) => date.startsWith(`${DASHBOARD_YEAR}-`))
-      .sort();
+  function isAllYearsSelection(year) {
+    return String(year || "") === ALL_YEARS;
+  }
+
+  function getAvailableYears(transactions) {
+    const discovered = new Set(
+      (Array.isArray(transactions) ? transactions : [])
+        .map((tx) => backend.getTransactionYear?.(tx) || String(tx?.date || "").slice(0, 4))
+        .filter((year) => SUPPORTED_YEARS.includes(String(year || "")))
+    );
+    const years = SUPPORTED_YEARS.filter((year) => discovered.has(year));
+    return years.length ? years : [...SUPPORTED_YEARS];
+  }
+
+  function getDataBounds(transactions, year = DEFAULT_YEAR) {
+    const dates = (Array.isArray(transactions) ? transactions : []).map((tx) => String(tx?.date || "")).filter(Boolean).sort();
+    if (isAllYearsSelection(year)) {
+      return {
+        min: dates[0] || `${SUPPORTED_YEARS[0]}-01-01`,
+        max: dates[dates.length - 1] || `${SUPPORTED_YEARS[SUPPORTED_YEARS.length - 1]}-12-31`
+      };
+    }
+
+    const yearDates = dates.filter((date) => date.startsWith(`${year}-`));
     return {
-      min: dates[0] || `${DASHBOARD_YEAR}-01-01`,
-      max: dates[dates.length - 1] || `${DASHBOARD_YEAR}-12-31`
+      min: yearDates[0] || `${year}-01-01`,
+      max: yearDates[yearDates.length - 1] || `${year}-12-31`
     };
   }
 
   function clampDateValue(value, bounds) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ""))) return "";
     const next = String(value);
-    if (!next.startsWith(`${DASHBOARD_YEAR}-`)) return "";
+    const year = bounds?.year || DEFAULT_YEAR;
+    if (!isAllYearsSelection(year) && !next.startsWith(`${year}-`)) return "";
     if (bounds?.min && next < bounds.min) return bounds.min;
     if (bounds?.max && next > bounds.max) return bounds.max;
     return next;
   }
 
   function normalizeState(rawState, transactions) {
+    const availableYears = getAvailableYears(transactions);
     const defaults = {
-      year: DASHBOARD_YEAR,
+      year: availableYears[availableYears.length - 1] || DEFAULT_YEAR,
       month: "All",
       city: "All",
       channel: "All",
@@ -166,13 +190,21 @@
       ...defaults,
       ...(rawState || {})
     };
-    const bounds = getDataBounds(transactions);
+    const requestedYear = String(next.year || "");
+    next.year =
+      requestedYear === ALL_YEARS || availableYears.includes(requestedYear)
+        ? requestedYear || defaults.year
+        : availableYears[availableYears.length - 1] || DEFAULT_YEAR;
+
+    const bounds = {
+      ...getDataBounds(transactions, next.year),
+      year: next.year
+    };
     const chartGroups = getChartGroupNames();
     const insightCharts = getInsightChartKeys();
     const branches = ["All", ...new Set((transactions || []).map((tx) => String(tx?.branch || "").trim()).filter(Boolean))];
     const channels = ["All", ...(window.DashboardBackend?.SALES_CHANNEL_VALUES || ["Physical Store", "Online Store"])];
 
-    next.year = DASHBOARD_YEAR;
     next.city = next.city === "All" ? "All" : window.DashboardBackend?.normalizeBranch?.(next.city) || next.city;
     next.channel = next.channel === "All" ? "All" : window.DashboardBackend?.normalizeSalesChannel?.(next.channel) || next.channel;
     if (!["All", ...MONTHS].includes(next.month)) next.month = "All";
@@ -194,6 +226,7 @@
 
   function getDateScopeInfo(rawState, transactions = []) {
     const state = normalizeState(rawState, transactions);
+    const year = state.year || DEFAULT_YEAR;
     if (state.dateStart || state.dateEnd) {
       const rangeStart = state.dateStart || state.dateEnd;
       const rangeEnd = state.dateEnd || state.dateStart;
@@ -213,33 +246,67 @@
 
     if (state.month !== "All") {
       const monthIndex = MONTHS.indexOf(state.month);
-      const start = new Date(Number(DASHBOARD_YEAR), monthIndex, 1);
+      if (isAllYearsSelection(year)) {
+        return {
+          type: "monthAllYears",
+          label: `${state.month} (All Years)`,
+          shortLabel: state.month,
+          monthIndex,
+          comparisonLabel: "previous month across all years"
+        };
+      }
+      const start = new Date(Number(year), monthIndex, 1);
       return {
         type: "month",
         label: formatMonthLabel(toMonthKey(start)),
         shortLabel: state.month,
         start: startOfMonth(start),
-        endInclusive: new Date(Number(DASHBOARD_YEAR), monthIndex + 1, 0),
+        endInclusive: new Date(Number(year), monthIndex + 1, 0),
         endExclusive: endOfMonth(start),
         comparisonLabel: "previous month"
       };
     }
 
+    if (isAllYearsSelection(year)) {
+      const bounds = getDataBounds(transactions, ALL_YEARS);
+      const start = startOfDay(bounds.min);
+      const endInclusive = startOfDay(bounds.max);
+      return {
+        type: "allYears",
+        label: "All Years",
+        shortLabel: "All Years",
+        start,
+        endInclusive,
+        endExclusive: endInclusive ? addDays(endInclusive, 1) : null,
+        comparisonLabel: ""
+      };
+    }
+
     return {
       type: "year",
-      label: `Full Year ${DASHBOARD_YEAR}`,
-      shortLabel: DASHBOARD_YEAR,
-      start: startOfDay(`${DASHBOARD_YEAR}-01-01`),
-      endInclusive: startOfDay(`${DASHBOARD_YEAR}-12-31`),
-      endExclusive: startOfDay(`${Number(DASHBOARD_YEAR) + 1}-01-01`),
+      label: `Full Year ${year}`,
+      shortLabel: year,
+      start: startOfDay(`${year}-01-01`),
+      endInclusive: startOfDay(`${year}-12-31`),
+      endExclusive: startOfDay(`${Number(year) + 1}-01-01`),
       comparisonLabel: ""
     };
   }
 
-  function getComparisonScopeInfo(scope) {
+  function getComparisonScopeInfo(scope, rawState, transactions = []) {
+    const state = normalizeState(rawState, transactions);
+    const year = Number(state.year || DEFAULT_YEAR);
+    if (scope.type === "monthAllYears") {
+      const previousIndex = (scope.monthIndex + 11) % 12;
+      return {
+        type: "monthAllYears",
+        label: `${MONTHS[previousIndex]} (All Years)`,
+        monthIndex: previousIndex
+      };
+    }
     if (scope.type === "month") {
       const previousStart = new Date(scope.start.getFullYear(), scope.start.getMonth() - 1, 1);
-      if (previousStart.getFullYear() !== Number(DASHBOARD_YEAR)) return null;
+      if (previousStart.getFullYear() !== year) return null;
       return {
         type: "month",
         label: formatMonthLabel(toMonthKey(previousStart)),
@@ -253,7 +320,12 @@
       const length = Math.round((scope.endInclusive - scope.start) / DAY_MS) + 1;
       const previousEnd = addDays(scope.start, -1);
       const previousStart = addDays(previousEnd, -(length - 1));
-      if (!previousStart || previousStart.getFullYear() !== Number(DASHBOARD_YEAR)) return null;
+      if (!previousStart) return null;
+      if (!isAllYearsSelection(state.year) && previousStart.getFullYear() !== year) return null;
+      if (isAllYearsSelection(state.year)) {
+        const bounds = getDataBounds(transactions, ALL_YEARS);
+        if (toDateKey(previousStart) < bounds.min) return null;
+      }
       return {
         type: "range",
         label: length === 1 ? formatDateLabel(previousStart) : `${formatDateLabel(previousStart)} to ${formatDateLabel(previousEnd)}`,
@@ -268,7 +340,8 @@
 
   function matchesBaseFilters(tx, state) {
     const date = parseDateValue(tx?.date);
-    if (!date || date.getFullYear() !== Number(DASHBOARD_YEAR)) return false;
+    if (!date) return false;
+    if (!isAllYearsSelection(state.year) && date.getFullYear() !== Number(state.year || DEFAULT_YEAR)) return false;
     if (state.city !== "All" && tx.branch !== state.city) return false;
     if (state.channel !== "All" && tx.salesChannel !== state.channel) return false;
     return true;
@@ -276,7 +349,11 @@
 
   function matchesScope(tx, scope) {
     const date = parseDateValue(tx?.date);
-    if (!date || !scope?.start || !scope?.endExclusive) return false;
+    if (!date || !scope) return false;
+    if (scope.type === "monthAllYears") {
+      return date.getMonth() === Number(scope.monthIndex);
+    }
+    if (!scope.start || !scope.endExclusive) return false;
     return date >= scope.start && date < scope.endExclusive;
   }
 
@@ -1123,7 +1200,7 @@
   }
 
   function buildContextBadges(state, scope, meta) {
-    const badges = [DASHBOARD_YEAR, scope.label, meta?.group || "Dashboard"];
+    const badges = [scope.label, meta?.group || "Dashboard"];
     if (state.city !== "All") badges.push(state.city);
     if (state.channel !== "All") badges.push(state.channel);
     return badges;
@@ -1144,7 +1221,7 @@
       };
 
     const scope = getDateScopeInfo(state, transactions);
-    const previousScope = getComparisonScopeInfo(scope);
+    const previousScope = getComparisonScopeInfo(scope, state, transactions);
     const scopeTransactions = filterTransactions(transactions, state, { includeTimeframe: false });
     const activeTransactions = filterTransactions(transactions, state, { includeTimeframe: true });
     const previousTransactions = previousScope
@@ -1254,6 +1331,8 @@
     formatMonthLabel,
     parseDateValue,
     getDateScopeInfo,
+    getAvailableYears,
+    getDataBounds,
     getInsightChartKeys,
     getChartGroupNames,
     getDefaultSubjectFromGroup,

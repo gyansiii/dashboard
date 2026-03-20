@@ -2,6 +2,7 @@ import json
 import math
 import random
 import re
+import subprocess
 import zipfile
 from copy import deepcopy
 from datetime import date, datetime, timedelta
@@ -12,6 +13,7 @@ from xml.sax.saxutils import escape
 ROOT = Path(__file__).resolve().parent
 SEED_PATH = ROOT / "seed-data.js"
 XLSX_PATH = ROOT / "final.xlsx"
+SUPPORTED_YEARS = ["2023", "2024", "2025"]
 
 DISCOUNT_RULES = {
     "Senior": 0.20,
@@ -94,45 +96,30 @@ BRANCH_EMPLOYEES = {
 PAYMENTS = ["Cash", "GCash", "Transfer"]
 STATUSES = ["Completed", "Completed", "Completed", "Completed", "Completed", "Refunded", "Cancelled"]
 PROMO_DATES = [
-    "2024-09-03",
-    "2024-09-10",
-    "2024-09-17",
-    "2024-09-24",
-    "2024-10-05",
-    "2024-10-12",
-    "2024-10-19",
-    "2024-10-26",
-    "2024-11-06",
-    "2024-11-13",
-    "2024-11-20",
-    "2024-11-27",
-    "2024-12-07",
-    "2024-12-14",
-    "2024-12-21",
-    "2024-12-28",
-    "2025-01-04",
-    "2025-01-11",
-    "2025-01-18",
-    "2025-01-25",
-    "2025-02-01",
-    "2025-02-08",
-    "2025-02-15",
-    "2025-02-22",
+    f"{year}-{month:02d}-{day:02d}"
+    for year in (2023, 2024, 2025)
+    for month, day in ((9, 2), (9, 16), (10, 7), (10, 21), (11, 4), (11, 18), (12, 2), (12, 16))
 ]
-SALES_CHANNELS = ["Physical Store", "Online"]
+SALES_CHANNELS = ["Physical Store", "Online Store"]
 
 
 def load_seed_data():
-    text = SEED_PATH.read_text()
-    match = re.search(r"const DEFAULT_DASHBOARD_DATA = (.*);\s*$", text, re.S)
-    if not match:
-        raise RuntimeError("Could not parse seed-data.js")
-    return json.loads(match.group(1))
-
-
-def save_seed_data(payload):
-    compact = json.dumps(payload, ensure_ascii=True, separators=(",", ":"))
-    SEED_PATH.write_text(f"const DEFAULT_DASHBOARD_DATA = {compact};\n")
+    script = (
+        "const fs = require('fs');"
+        "const vm = require('vm');"
+        "const source = fs.readFileSync(process.argv[1], 'utf8');"
+        "const context = { window: {} };"
+        "vm.createContext(context);"
+        "vm.runInContext(source + '\\nthis.__seed = DEFAULT_DASHBOARD_DATA;', context);"
+        "process.stdout.write(JSON.stringify(context.__seed));"
+    )
+    result = subprocess.run(
+        ["node", "-e", script, str(SEED_PATH)],
+        capture_output=True,
+        check=True,
+        text=True,
+    )
+    return json.loads(result.stdout)
 
 
 def normalize_customer_type(value):
@@ -159,11 +146,11 @@ def assign_sales_channel(tx):
     month = int(str(tx["date"])[5:7])
     branch_offset = list(BRANCH_EMPLOYEES).index(tx["branch"])
     score = (transaction_number + month + branch_offset) % 7
-    return "Online" if score in (0, 1, 2) else "Physical Store"
+    return "Online Store" if score in (0, 1, 2) else "Physical Store"
 
 
 def assign_payment_method(channel, seed_value):
-    if channel == "Online":
+    if channel == "Online Store":
         return "GCash" if seed_value % 2 == 0 else "Transfer"
     return "Cash" if seed_value % 3 else "GCash"
 
@@ -258,8 +245,10 @@ def enrich_transactions(rows):
     for row in rows:
         tx = deepcopy(row)
         tx["customerType"] = assign_customer_type(tx)
-        tx["salesChannel"] = assign_sales_channel(tx)
-        if tx["salesChannel"] == "Online" and tx.get("paymentMethod") == "Cash":
+        tx["salesChannel"] = "Online Store" if str(tx.get("salesChannel")) in ("Online", "Online Store") else "Physical Store"
+        if not tx.get("salesChannel"):
+            tx["salesChannel"] = assign_sales_channel(tx)
+        if tx["salesChannel"] == "Online Store" and tx.get("paymentMethod") == "Cash":
             tx["paymentMethod"] = "GCash"
         calculate_totals(tx)
         enriched.append(tx)
@@ -479,7 +468,7 @@ def lookup_rows(rows):
     sheet_rows.append(["", "", "", "", ""])
     sheet_rows.append(["Sales Channel", "Definition", "", "", ""])
     for label in SALES_CHANNELS:
-        meaning = "Orders placed online for pickup or delivery" if label == "Online" else "Walk-in purchases at the branch"
+        meaning = "Orders placed online for pickup or delivery" if label == "Online Store" else "Walk-in purchases at the branch"
         sheet_rows.append([label, meaning, "", "", ""])
     return sheet_rows
 
@@ -487,7 +476,7 @@ def lookup_rows(rows):
 def dictionary_rows():
     return [
         ["Column", "Type", "Business Meaning", "Example", "Notes / Valid Values"],
-        ["Date", "Date", "Date of the transaction", "2024-01-15", "Format as YYYY-MM-DD"],
+        ["Date", "Date", "Date of the transaction", "2025-01-15", "Format as YYYY-MM-DD across 2023-2025"],
         ["Transaction_ID", "Text", "Unique transaction identifier", "MB000123", "No duplicates"],
         ["Product", "Text", "Product/service sold", "SPANISH BREAD (16 PCS)", "From Lookups list"],
         ["Category", "Text", "Product category", "BREAD", "BREAD, PASTRY, CAKES, COFFEE, NON COFFEE"],
@@ -495,7 +484,7 @@ def dictionary_rows():
         ["Unit Price", "Currency", "Selling price per unit", "130", "PHP"],
         ["Unit Cost", "Currency", "Cost per unit", "82", "PHP"],
         ["Customer Type", "Text", "Discount eligibility segment", "Student", "Regular, Student, Senior, PWD"],
-        ["Sales Channel", "Text", "How the customer placed the order", "Online", "Online, Physical Store"],
+        ["Sales Channel", "Text", "How the customer placed the order", "Online Store", "Online Store, Physical Store"],
         ["Discount %", "Percent", "Applied customer discount rate", "0.10", "Auto-derived from Customer Type"],
         ["Discount Amount", "Currency", "Peso value of the discount", "26", "Only for Completed orders"],
         ["Sales Revenue", "Currency", "Net sales after discount", "234", "Zero for cancelled/refunded orders"],
@@ -509,14 +498,14 @@ def dictionary_rows():
         ["Status", "Text", "Transaction state", "Completed", "Completed, Refunded, Cancelled"],
         ["Month", "Text", "Month extracted from Date", "January", "Derived helper column"],
         ["WeekDay", "Text", "Weekday extracted from Date", "Mon", "Derived helper column"],
-        ["Year", "Text", "Year extracted from Date", "2024", "Derived helper column"],
+        ["Year", "Text", "Year extracted from Date", "2025", "Derived helper column for 2023, 2024, or 2025"],
     ]
 
 
 def notes_rows(rows):
     completed = sum(1 for row in rows if row["status"] == "Completed")
     discounted = sum(1 for row in rows if row["discountAmount"] > 0)
-    online_orders = sum(1 for row in rows if row.get("salesChannel") == "Online")
+    online_orders = sum(1 for row in rows if row.get("salesChannel") == "Online Store")
     physical_orders = sum(1 for row in rows if row.get("salesChannel") == "Physical Store")
     return [
         ["Marie's Bakeshop - Dataset Notes"],
@@ -566,10 +555,8 @@ def rewrite_workbook(rows):
 def main():
     payload = load_seed_data()
     rows = enrich_transactions(payload["transactions"])
-    payload["transactions"] = rows
-    save_seed_data(payload)
     rewrite_workbook(rows)
-    print(f"Synced {len(rows)} transactions across seed-data.js and final.xlsx")
+    print(f"Synced {len(rows)} transactions from seed-data.js into final.xlsx")
 
 
 if __name__ == "__main__":

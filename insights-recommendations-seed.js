@@ -365,7 +365,9 @@ const DASHBOARD_INSIGHTS_RECOMMENDATIONS = (() => {
   const FILTER_ENTRIES = {};
   [
     ["filterYearAll", "All Years", "This view combines every available year in the dashboard scope.", "Use the full timeline when you need a broad baseline."],
-    ["filterYear2024", "Year 2024", "This view isolates the 2024 operating year.", "Use the current operating year when you want like-for-like comparisons."],
+    ["filterYear2023", "Year 2023", "This view isolates the 2023 baseline year, where demand is steadier but less mature.", "Use 2023 when you want the opening benchmark for the three-year trend."],
+    ["filterYear2024", "Year 2024", "This view isolates the 2024 expansion year, where demand broadens and digital adoption deepens.", "Use 2024 when you want the midpoint comparison in the three-year story."],
+    ["filterYear2025", "Year 2025", "This view isolates the 2025 operating year, where the current mix is strongest and most complete.", "Use 2025 when you want the latest full-year read and the default operating view."],
     ["filterMonthAll", "All Months", "This view keeps the month filter open and lets the period selector define the active time slice.", "Use this when the selected day, week, or month should drive the readout."],
     ["filterMonthJan", "January", "January often shows start-of-year buying patterns and reset behavior.", "Use January to compare how the year opened."],
     ["filterMonthFeb", "February", "February often compresses demand into fewer selling days.", "Use February to review short-month pacing."],
@@ -388,6 +390,8 @@ const DASHBOARD_INSIGHTS_RECOMMENDATIONS = (() => {
     ["filterChannelAll", "All Channels", "This view combines online and physical store demand.", "Use all channels when you need the full conversion picture."],
     ["filterChannelOnline", "Online", "This filter isolates online order behavior.", "Use the online view to inspect convenience-led demand and fulfillment quality."],
     ["filterChannelPhysicalStore", "Physical Store", "This filter isolates in-store demand.", "Use the in-store view to inspect walk-in conversion and checkout behavior."],
+    ["filterDateRangeAll", "All Dates", "This view keeps the full selected year in scope without a custom date cut.", "Use all dates when you want the clearest full-period baseline."],
+    ["filterDateRangeCustom", "Custom Date Range", "This view narrows the readout to a specific slice inside the active year.", "Use a custom date range when you need a tighter before-and-after comparison."],
     ["filterTimeViewDaily", "Daily View", "This view narrows the dashboard to a selected day.", "Use daily view for same-day execution checks."],
     ["filterTimeViewWeekly", "Weekly View", "This view narrows the dashboard to a selected ISO week.", "Use weekly view for pacing and consistency checks."],
     ["filterTimeViewMonthly", "Monthly View", "This view narrows the dashboard to a selected month.", "Use monthly view for broader planning decisions."],
@@ -408,3 +412,243 @@ const DASHBOARD_INSIGHTS_RECOMMENDATIONS = (() => {
 })();
 
 window.DASHBOARD_INSIGHTS_RECOMMENDATIONS = Object.freeze(DASHBOARD_INSIGHTS_RECOMMENDATIONS);
+
+const DASHBOARD_STATIC_INSIGHTS_CONTENT = Object.freeze({
+  groups: Object.freeze({
+    "Sales Performance": Object.freeze({
+      title: "Sales Performance",
+      summary: "Revenue seasonality, weekday demand, and branch execution priorities for the dashboard presentation.",
+      subjects: Object.freeze(["monthlyRevenueTrendChart", "salesByDayChart", "branchPerformancePie"])
+    }),
+    "Customer Insights": Object.freeze({
+      title: "Customer Insights",
+      summary: "Customer payment behavior, discount concentration, and sales channel opportunities for the dashboard presentation.",
+      subjects: Object.freeze(["paymentRevenueBars", "customerTypeDiscountBars", "salesChannelBars"])
+    }),
+    "Product Performance": Object.freeze({
+      title: "Product Performance",
+      summary: "Product concentration, category diversification, and fulfillment quality for the dashboard presentation.",
+      subjects: Object.freeze(["topProductsRevenueBars", "revenueByCategoryBars", "statusTransactionsBars"])
+    })
+  }),
+  subjects: Object.freeze({
+    monthlyRevenueTrendChart: Object.freeze({
+      title: "Monthly Revenue Trend",
+      group: "Sales Performance",
+      insights: Object.freeze([
+        Object.freeze({
+          label: "Problem",
+          text: "Sales are low and unstable from January to August, then spike sharply from September to December."
+        }),
+        Object.freeze({
+          label: "Impact",
+          text: "The business relies heavily on peak months, leading to inconsistent cash flow."
+        })
+      ]),
+      recommendations: Object.freeze([
+        Object.freeze({
+          label: "Recommendation",
+          text: "Boost sales during low months through seasonal promotions and campaigns."
+        }),
+        Object.freeze({
+          label: "How to Solve It",
+          text: "Identify low-performing months from Jan to Aug, launch promos such as discounts and bundles, introduce seasonal products like summer drinks and rainy-day pastries, and promote them through social media and in-store ads."
+        })
+      ])
+    }),
+    salesByDayChart: Object.freeze({
+      title: "Sales by Day",
+      group: "Sales Performance",
+      insights: Object.freeze([
+        Object.freeze({
+          label: "Problem",
+          text: "Sales peak on Saturday but are significantly lower on weekdays, especially Thursday and Friday."
+        }),
+        Object.freeze({
+          label: "Impact",
+          text: "Uneven sales distribution leads to underutilized resources on weekdays."
+        })
+      ]),
+      recommendations: Object.freeze([
+        Object.freeze({
+          label: "Recommendation",
+          text: "Increase weekday traffic through targeted promotions."
+        }),
+        Object.freeze({
+          label: "How to Solve It",
+          text: "Offer weekday discounts such as Buy 1 Get 1 Monday, create lunch or merienda bundles, partner with nearby offices and schools, and promote weekday deals online."
+        })
+      ])
+    }),
+    branchPerformancePie: Object.freeze({
+      title: "Branch Performance",
+      group: "Sales Performance",
+      insights: Object.freeze([
+        Object.freeze({
+          label: "Problem",
+          text: "Revenue contribution is almost equal across branches, with no standout top performer."
+        }),
+        Object.freeze({
+          label: "Impact",
+          text: "This indicates a lack of competitive advantage or optimization per branch."
+        })
+      ]),
+      recommendations: Object.freeze([
+        Object.freeze({
+          label: "Recommendation",
+          text: "Analyze and replicate best-performing strategies across branches."
+        }),
+        Object.freeze({
+          label: "How to Solve It",
+          text: "Identify top-performing branch practices, standardize successful strategies, train staff across branches, and monitor branch KPIs monthly."
+        })
+      ])
+    }),
+    paymentRevenueBars: Object.freeze({
+      title: "Payment Methods",
+      group: "Customer Insights",
+      insights: Object.freeze([
+        Object.freeze({
+          label: "Problem",
+          text: "GCash dominates payments at 54.6 percent, while cash and bank transfer are underutilized."
+        }),
+        Object.freeze({
+          label: "Impact",
+          text: "Over-reliance on one payment method may limit customer flexibility."
+        })
+      ]),
+      recommendations: Object.freeze([
+        Object.freeze({
+          label: "Recommendation",
+          text: "Encourage diversified payment options."
+        }),
+        Object.freeze({
+          label: "How to Solve It",
+          text: "Offer small discounts for cash payments, promote bank transfer for bulk orders, display payment options clearly at checkout, and educate customers on available methods."
+        })
+      ])
+    }),
+    customerTypeDiscountBars: Object.freeze({
+      title: "Customer Type Discounts",
+      group: "Customer Insights",
+      insights: Object.freeze([
+        Object.freeze({
+          label: "Problem",
+          text: "PWD customers account for the highest discount share, followed by students and seniors."
+        }),
+        Object.freeze({
+          label: "Impact",
+          text: "High discounts reduce overall profit margins."
+        })
+      ]),
+      recommendations: Object.freeze([
+        Object.freeze({
+          label: "Recommendation",
+          text: "Balance discounts with profitability strategies."
+        }),
+        Object.freeze({
+          label: "How to Solve It",
+          text: "Review the profit impact of discounts, adjust pricing slightly for discounted items, bundle discounted products, and promote high-margin products alongside discounted ones."
+        })
+      ])
+    }),
+    salesChannelBars: Object.freeze({
+      title: "Sales Channel Mix",
+      group: "Customer Insights",
+      insights: Object.freeze([
+        Object.freeze({
+          label: "Problem",
+          text: "Sales are more concentrated in one channel, likely the physical store."
+        }),
+        Object.freeze({
+          label: "Impact",
+          text: "This creates a missed opportunity to expand revenue through other channels."
+        })
+      ]),
+      recommendations: Object.freeze([
+        Object.freeze({
+          label: "Recommendation",
+          text: "Strengthen underperforming sales channels."
+        }),
+        Object.freeze({
+          label: "How to Solve It",
+          text: "Promote online ordering through Facebook and delivery apps, offer online-exclusive deals, improve delivery service, and run social media ads."
+        })
+      ])
+    }),
+    topProductsRevenueBars: Object.freeze({
+      title: "Top Selling Products",
+      group: "Product Performance",
+      insights: Object.freeze([
+        Object.freeze({
+          label: "Problem",
+          text: "A few products dominate sales while others underperform."
+        }),
+        Object.freeze({
+          label: "Impact",
+          text: "Overdependence on top products increases risk if demand changes."
+        })
+      ]),
+      recommendations: Object.freeze([
+        Object.freeze({
+          label: "Recommendation",
+          text: "Boost low-performing products."
+        }),
+        Object.freeze({
+          label: "How to Solve It",
+          text: "Bundle slow-moving items with bestsellers, offer discounts on low-selling products, improve product display, and gather customer feedback."
+        })
+      ])
+    }),
+    revenueByCategoryBars: Object.freeze({
+      title: "Revenue by Category",
+      group: "Product Performance",
+      insights: Object.freeze([
+        Object.freeze({
+          label: "Problem",
+          text: "Cakes generate the highest revenue at 47.5 percent, while other categories contribute less."
+        }),
+        Object.freeze({
+          label: "Impact",
+          text: "Revenue is not well diversified across categories."
+        })
+      ]),
+      recommendations: Object.freeze([
+        Object.freeze({
+          label: "Recommendation",
+          text: "Strengthen lower-performing categories."
+        }),
+        Object.freeze({
+          label: "How to Solve It",
+          text: "Promote bread, coffee, and pastries, introduce combo meals like cake plus coffee, highlight other categories in marketing, and add new variants."
+        })
+      ])
+    }),
+    statusTransactionsBars: Object.freeze({
+      title: "Order Status",
+      group: "Product Performance",
+      insights: Object.freeze([
+        Object.freeze({
+          label: "Problem",
+          text: "Some orders may be delayed, pending, or not completed efficiently."
+        }),
+        Object.freeze({
+          label: "Impact",
+          text: "This affects customer satisfaction and repeat purchases."
+        })
+      ]),
+      recommendations: Object.freeze([
+        Object.freeze({
+          label: "Recommendation",
+          text: "Improve the order fulfillment process."
+        }),
+        Object.freeze({
+          label: "How to Solve It",
+          text: "Monitor order processing time, train staff for faster service, implement an order tracking system, and ensure product availability."
+        })
+      ])
+    })
+  })
+});
+
+window.DASHBOARD_STATIC_INSIGHTS_CONTENT = DASHBOARD_STATIC_INSIGHTS_CONTENT;
