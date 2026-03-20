@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Marie's Bakeshop Pivot Analysis</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="tailwind-config.js"></script>
+    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+    <script src="app-ui.js" defer></script>
+  </head>
+  <body class="coffee-theme is-loading">
+    <div class="layout container-fluid g-0">
+      <aside class="sidebar d-flex flex-column" id="sidebar">
+        <div class="sidebar-header">
+          <div class="sidebar-logo">
+            <img src="logo.jpeg" alt="Marie's Bakeshop Logo" />
+          </div>
+          <div class="sidebar-meta">
+            <p class="sidebar-eyebrow">Marie's Bakeshop</p>
+            <h2>Navigator</h2>
+          </div>
+        </div>
+        <nav class="sidebar-nav nav flex-column">
+          <a class="nav-link d-flex align-items-center" href="index.html">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M4 19h16M7 16V9m5 7V5m5 11v-6" />
+              </svg>
+            </span>
+            <span class="nav-label">Dashboard</span>
+          </a>
+          <a class="nav-link d-flex align-items-center" href="edit-data.html">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M3 7h7l2 2h9v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" />
+              </svg>
+            </span>
+            <span class="nav-label">Raw Data</span>
+          </a>
+          <a class="nav-link d-flex align-items-center" href="insights-recommendation.html">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M4 5h16M4 12h16M4 19h16" />
+              </svg>
+            </span>
+            <span class="nav-label">INR</span>
+          </a>
+        </nav>
+      </aside>
+
+      <div class="content-shell flex-grow-1">
+        <div class="app-shell container-xxl">
+          <header class="coffee-hero panel-blue card border-0 shadow-sm">
+            <button id="sidebarToggle" class="sidebar-toggle btn btn-outline-secondary" type="button" aria-label="Toggle menu">
+              ☰
+            </button>
+            <div class="hero-brand">🥐</div>
+            <div class="hero-title-wrap">
+              <h1>PIVOT ANALYSIS</h1>
+              <p class="hero-subtitle">Analyze grouped sales performance quickly</p>
+            </div>
+            <div class="hero-actions-wrap">
+              <button type="button" class="hero-actions btn btn-outline-secondary" id="togglePresentationButton" aria-label="Toggle presentation mode" title="Toggle presentation mode">
+                <i class="bi bi-easel2" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="hero-actions btn btn-outline-secondary" id="resetViewButton" aria-label="Reset view" title="Reset view">
+                <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="hero-actions btn btn-outline-secondary" id="refreshPivotButton" aria-label="Refresh page" title="Refresh page">
+                <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+              </button>
+              <a class="hero-actions btn btn-outline-secondary" href="index.html" aria-label="Back to dashboard" title="Back to dashboard">
+                <i class="bi bi-speedometer2" aria-hidden="true"></i>
+              </a>
+            </div>
+          </header>
+
+          <main>
+            <section class="panel card border-0 shadow-sm">
+              <div class="panel-head">
+                <h3>Pivot Summary Table</h3>
+                <p>Group and aggregate your transactions</p>
+              </div>
+              <div class="pivot-controls">
+                <label for="periodSelect">Period</label>
+                <select id="periodSelect" class="form-select" aria-label="Choose period">
+                  <option value="7">Last 7 days</option>
+                  <option value="30" selected>Last 30 days</option>
+                  <option value="90">Last 90 days</option>
+                </select>
+
+                <label for="pivotRows">Rows</label>
+                <select id="pivotRows" class="form-select" aria-label="Pivot row grouping">
+                  <option value="category" selected>Category</option>
+                  <option value="branch">Branch/Location</option>
+                  <option value="paymentMethod">Payment Method</option>
+                  <option value="employee">Employee/Cashier</option>
+                  <option value="customerType">Customer Type</option>
+                  <option value="salesChannel">Sales Channel</option>
+                  <option value="status">Status</option>
+                  <option value="product">Product</option>
+                </select>
+
+                <label for="pivotValues">Values</label>
+                <select id="pivotValues" class="form-select" aria-label="Pivot value metric">
+                  <option value="salesRevenue" selected>Sum of Sales Revenue</option>
+                  <option value="discountAmount">Sum of Discount Amount</option>
+                  <option value="grossProfit">Sum of Gross Profit</option>
+                  <option value="cost">Sum of Cost</option>
+                  <option value="quantity">Sum of Quantity</option>
+                  <option value="orders">Count of Orders</option>
+                </select>
+              </div>
+
+              <div class="pivot-kpi-strip">
+                <article class="pivot-kpi-card card border-0 shadow-sm">
+                  <p>Total Groups</p>
+                  <h4 id="pivotKpiGroups">0</h4>
+                </article>
+                <article class="pivot-kpi-card card border-0 shadow-sm">
+                  <p>Total Value</p>
+                  <h4 id="pivotKpiValue">₱0</h4>
+                </article>
+                <article class="pivot-kpi-card card border-0 shadow-sm">
+                  <p>Top Group</p>
+                  <h4 id="pivotKpiTopGroup">-</h4>
+                </article>
+              </div>
+
+              <div class="table-wrap">
+                <table class="pivot-sticky-table">
+                  <thead>
+                    <tr>
+                      <th id="pivotRowHeading">Group</th>
+                      <th id="pivotValueHeading">Value</th>
+                      <th>Share</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pivotTableBody"></tbody>
+                </table>
+              </div>
+            </section>
+          </main>
+          <footer class="app-footer">Marie's Bakeshop Analytics Suite · Project Presentation</footer>
+        </div>
+      </div>
+    </div>
+
+    <script src="seed-data.js"></script>
+    <script src="backend.js"></script>
+    <script src="pivot.js"></script>
+  </body>
+</html>

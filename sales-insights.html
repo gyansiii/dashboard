@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Marie's Bakeshop Sales Insights</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="tailwind-config.js"></script>
+    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+    <script src="app-ui.js" defer></script>
+  </head>
+  <body class="coffee-theme is-loading">
+    <div class="layout container-fluid g-0">
+      <aside class="sidebar d-flex flex-column" id="sidebar">
+        <div class="sidebar-header">
+          <div class="sidebar-logo">
+            <img src="logo.jpeg" alt="Marie's Bakeshop Logo" />
+          </div>
+          <div class="sidebar-meta">
+            <p class="sidebar-eyebrow">Marie's Bakeshop</p>
+            <h2>Navigator</h2>
+          </div>
+        </div>
+        <nav class="sidebar-nav nav flex-column">
+          <a class="nav-link d-flex align-items-center" href="index.html">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M4 19h16M7 16V9m5 7V5m5 11v-6" />
+              </svg>
+            </span>
+            <span class="nav-label">Dashboard</span>
+          </a>
+          <a class="nav-link d-flex align-items-center" href="edit-data.html">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M3 7h7l2 2h9v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" />
+              </svg>
+            </span>
+            <span class="nav-label">Raw Data</span>
+          </a>
+          <a class="nav-link d-flex align-items-center" href="insights-recommendation.html">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M4 5h16M4 12h16M4 19h16" />
+              </svg>
+            </span>
+            <span class="nav-label">INR</span>
+          </a>
+        </nav>
+      </aside>
+
+      <div class="content-shell flex-grow-1">
+        <div class="app-shell coffee-shell container-xxl">
+          <header class="coffee-hero panel-blue card border-0 shadow-sm">
+            <button id="sidebarToggle" class="sidebar-toggle btn btn-outline-secondary" type="button" aria-label="Toggle menu">
+              ☰
+            </button>
+            <div class="hero-brand">🥐</div>
+            <div class="hero-title-wrap">
+              <h1>PRODUCT AND SALES INSIGHTS</h1>
+              <p class="hero-subtitle">Focused view of products, order status, and revenue categories</p>
+            </div>
+            <div class="hero-actions-wrap">
+              <button type="button" class="hero-actions btn btn-outline-secondary" id="togglePresentationButton" aria-label="Toggle presentation mode" title="Toggle presentation mode">
+                <i class="bi bi-easel2" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="hero-actions btn btn-outline-secondary" id="toggleFullscreenButton" aria-label="Toggle fullscreen" title="Toggle fullscreen">
+                <i class="bi bi-arrows-fullscreen" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="hero-actions btn btn-outline-secondary" id="resetViewButton" aria-label="Reset view" title="Reset view">
+                <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="hero-actions btn btn-outline-secondary" id="refreshDashboardButton" aria-label="Refresh page" title="Refresh page">
+                <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+              </button>
+            </div>
+          </header>
+
+          <main class="coffee-main-grid">
+            <aside class="panel-blue filter-rail">
+              <section class="filter-group">
+                <div class="filter-head">Year</div>
+                <div class="chip-stack" id="yearFilter"></div>
+              </section>
+
+              <section class="filter-group">
+                <div class="filter-head">Month</div>
+                <div class="chip-grid" id="monthFilter"></div>
+              </section>
+
+              <section class="filter-group">
+                <div class="filter-head">Branch/Location</div>
+                <div class="chip-stack" id="cityFilter"></div>
+              </section>
+
+              <section class="filter-group">
+                <div class="filter-head">Sales Channel</div>
+                <div class="chip-stack" id="channelFilter"></div>
+              </section>
+
+              <section class="filter-group">
+                <div class="filter-head">Date Range</div>
+                <div class="date-range-wrap">
+                  <input id="dateRangeStart" type="date" class="form-control form-control-sm" />
+                  <input id="dateRangeEnd" type="date" class="form-control form-control-sm" />
+                  <button id="dateRangeClearButton" type="button" class="btn btn-outline-secondary btn-sm date-range-clear">
+                    Clear
+                  </button>
+                </div>
+              </section>
+            </aside>
+
+            <section class="dashboard-content insights-content">
+              <section class="viz-grid-top insights-grid">
+                <article class="panel-blue viz-panel chart-card card border-0 shadow-sm">
+                  <div class="chart-card-head">
+                    <h3>Top Selling Products</h3>
+                    <p class="chart-subtitle" id="subtitleTopProducts">2024 · All Months · All Branches · All Channels</p>
+                  </div>
+                  <div id="topProductsRevenueBars" class="viz-bars"></div>
+                </article>
+
+                <article class="panel-blue viz-panel chart-card card border-0 shadow-sm">
+                  <div class="chart-card-head">
+                    <h3>Order Status</h3>
+                    <p class="chart-subtitle" id="subtitleOrderStatus">2024 · All Months · All Branches · All Channels</p>
+                  </div>
+                  <div id="statusTransactionsBars" class="viz-bars"></div>
+                </article>
+
+                <article class="panel-blue viz-panel chart-card card border-0 shadow-sm">
+                  <div class="chart-card-head">
+                    <h3>Revenue by Category</h3>
+                    <p class="chart-subtitle" id="subtitleRevenueCategory">2024 · All Months · All Branches · All Channels</p>
+                  </div>
+                  <div id="revenueByCategoryBars" class="viz-bars"></div>
+                </article>
+              </section>
+            </section>
+          </main>
+          <footer class="app-footer">Marie's Bakeshop Analytics Suite · Project Presentation</footer>
+        </div>
+      </div>
+    </div>
+
+    <script src="seed-data.js"></script>
+    <script src="backend.js"></script>
+    <script src="function.js"></script>
+  </body>
+</html>
